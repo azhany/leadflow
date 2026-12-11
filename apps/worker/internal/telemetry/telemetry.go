@@ -22,10 +22,10 @@ func NewLogger(level string) *slog.Logger {
 	}
 
 	handler := slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: lvl})
-	return slog.New(handler)
+	return slog.New(newRedactingHandler(handler))
 }
 
 // Writer returns a plain io.Writer for tests.
 func Writer(w io.Writer, level slog.Level) *slog.Logger {
-	return slog.New(slog.NewJSONHandler(w, &slog.HandlerOptions{Level: level}))
+	return slog.New(newRedactingHandler(slog.NewJSONHandler(w, &slog.HandlerOptions{Level: level})))
 }

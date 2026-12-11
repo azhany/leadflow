@@ -44,7 +44,8 @@ flowchart LR
 - Publishes outbox events to RabbitMQ (publisher-confirm aware).
 - Exposes authenticated internal context, FAQ-search and action-commit endpoints to Go.
 - Rechecks current conversation version and ownership atomically before committing an action.
-- Provides a minimal Vue admin/demo surface for messages, status, decision metadata and handoffs.
+- Provides a minimal Vue sales inbox (session-authenticated list/detail, claim/close) for messages, status, decision metadata and handoffs.
+- Exposes Prometheus text metrics and structured JSON logs with trace correlation; see `docs/OBSERVABILITY.md`.
 
 ### Go agent runtime
 
@@ -55,7 +56,7 @@ flowchart LR
 - Calls a generative model only when a natural-language sales summary is useful.
 - Validates all provider outputs and constructs a proposed action.
 - Commits the action through Laravel; acknowledges the broker event only after durable outcome.
-- Exposes liveness/readiness and emits structured telemetry.
+- Exposes liveness/readiness and `/metrics`, emits redacted structured telemetry, and propagates `trace_id`/`traceparent` to Laravel.
 
 ### PostgreSQL
 

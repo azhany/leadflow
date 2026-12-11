@@ -1,0 +1,6 @@
+smoke: checking readiness at http://backend:8000
+smoke: FAQ reply committed with approved wording
+smoke: booking handoff committed with context
+smoke: sales-owned follow-up stored without an automated reply
+smoke: duplicate replay produced no second business effect
+SMOKE PASSED (synthetic; fixture/deterministic mode unless a live provider is configured)

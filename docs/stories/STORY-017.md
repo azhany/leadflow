@@ -22,8 +22,8 @@ As the business, I want AI decisions to be treated as untrusted recommendations 
 
 ## Context and constraints
 
-- Follow the canonical [`TECHNICAL_SPEC.md`](../../TECHNICAL_SPEC.md), [`ARCHITECTURE.md`](../../ARCHITECTURE.md) and repository [`AGENTS.md`](../../../AGENTS.md).
-- Read the skill(s) relevant to the affected component from [`docs/AGENT_SKILLS.md`](../../AGENT_SKILLS.md) before implementation.
+- Follow the canonical [`TECHNICAL_SPEC.md`](../TECHNICAL_SPEC.md), [`ARCHITECTURE.md`](../ARCHITECTURE.md) and repository [`AGENTS.md`](../../AGENTS.md).
+- Read the skill(s) relevant to the affected component from [`docs/AGENT_SKILLS.md`](../AGENT_SKILLS.md) before implementation.
 - A probability is not a guarantee of correctness or authorisation. Do not expose hidden chain-of-thought; store concise rationale/evidence only.
 
 ## Dependencies
@@ -65,7 +65,7 @@ As the business, I want AI decisions to be treated as untrusted recommendations 
 
 - `DEC-004 through DEC-010, DEC-016 through DEC-020, ROUTE-010 through ROUTE-019.`
 
-Refer to [`../../../TESTING.md`](../../../TESTING.md) for the detailed test specification. Add executable tests in the owning component; this list is not a substitute for test implementation.
+Refer to [`../../../TESTING.md`](../../TESTING.md) for the detailed test specification. Add executable tests in the owning component; this list is not a substitute for test implementation.
 
 ## Definition of Done
 

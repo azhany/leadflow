@@ -22,8 +22,8 @@ As the business application, I want every proposed bot action revalidated at com
 
 ## Context and constraints
 
-- Follow the canonical [`TECHNICAL_SPEC.md`](../../TECHNICAL_SPEC.md), [`ARCHITECTURE.md`](../../ARCHITECTURE.md) and repository [`AGENTS.md`](../../../AGENTS.md).
-- Read the skill(s) relevant to the affected component from [`docs/AGENT_SKILLS.md`](../../AGENT_SKILLS.md) before implementation.
+- Follow the canonical [`TECHNICAL_SPEC.md`](../TECHNICAL_SPEC.md), [`ARCHITECTURE.md`](../ARCHITECTURE.md) and repository [`AGENTS.md`](../../AGENTS.md).
+- Read the skill(s) relevant to the affected component from [`docs/AGENT_SKILLS.md`](../AGENT_SKILLS.md) before implementation.
 - This is a critical correctness boundary. A pre-inference ownership check alone is insufficient.
 
 ## Dependencies
@@ -62,7 +62,7 @@ As the business application, I want every proposed bot action revalidated at com
 
 - `OWN-010, OWN-011, OWN-012, OWN-013, ING-016, E2E-008, E2E-009.`
 
-Refer to [`../../../TESTING.md`](../../../TESTING.md) for the detailed test specification. Add executable tests in the owning component; this list is not a substitute for test implementation.
+Refer to [`../../../TESTING.md`](../../TESTING.md) for the detailed test specification. Add executable tests in the owning component; this list is not a substitute for test implementation.
 
 ## Definition of Done
 

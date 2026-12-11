@@ -22,8 +22,8 @@ As an operator, I want a predictable queue topology so that transient errors can
 
 ## Context and constraints
 
-- Follow the canonical [`TECHNICAL_SPEC.md`](../../TECHNICAL_SPEC.md), [`ARCHITECTURE.md`](../../ARCHITECTURE.md) and repository [`AGENTS.md`](../../../AGENTS.md).
-- Read the skill(s) relevant to the affected component from [`docs/AGENT_SKILLS.md`](../../AGENT_SKILLS.md) before implementation.
+- Follow the canonical [`TECHNICAL_SPEC.md`](../TECHNICAL_SPEC.md), [`ARCHITECTURE.md`](../ARCHITECTURE.md) and repository [`AGENTS.md`](../../AGENTS.md).
+- Read the skill(s) relevant to the affected component from [`docs/AGENT_SKILLS.md`](../AGENT_SKILLS.md) before implementation.
 - Do not acknowledge a message before the authoritative Laravel action has committed.
 
 ## Dependencies
@@ -60,7 +60,7 @@ As an operator, I want a predictable queue topology so that transient errors can
 
 - `MQ-006, MQ-007, MQ-008, MQ-009, MQ-010, MQ-011, OBS-004.`
 
-Refer to [`../../../TESTING.md`](../../../TESTING.md) for the detailed test specification. Add executable tests in the owning component; this list is not a substitute for test implementation.
+Refer to [`../../../TESTING.md`](../../TESTING.md) for the detailed test specification. Add executable tests in the owning component; this list is not a substitute for test implementation.
 
 ## Definition of Done
 

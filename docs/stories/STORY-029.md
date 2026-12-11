@@ -2,7 +2,7 @@
 id: STORY-029
 epic: EPIC-08
 sprint: SPRINT-06
-status: BACKLOG
+status: CARRIED_OVER
 priority: COULD
 story_points: 5
 assignee: unassigned
@@ -14,7 +14,7 @@ assignee: unassigned
 **Sprint:** [SPRINT-06](../sprints/SPRINT-06.md)  
 **Priority:** `COULD`  
 **Estimate:** 5 Fibonacci points  
-**Status:** `BACKLOG`
+**Status:** `CARRIED_OVER`
 
 ## User story
 
@@ -22,8 +22,8 @@ As an operator, I want a new application slot validated before traffic switches 
 
 ## Context and constraints
 
-- Follow the canonical [`TECHNICAL_SPEC.md`](../../TECHNICAL_SPEC.md), [`ARCHITECTURE.md`](../../ARCHITECTURE.md) and repository [`AGENTS.md`](../../../AGENTS.md).
-- Read the skill(s) relevant to the affected component from [`docs/AGENT_SKILLS.md`](../../AGENT_SKILLS.md) before implementation.
+- Follow the canonical [`TECHNICAL_SPEC.md`](../TECHNICAL_SPEC.md), [`ARCHITECTURE.md`](../ARCHITECTURE.md) and repository [`AGENTS.md`](../../AGENTS.md).
+- Read the skill(s) relevant to the affected component from [`docs/AGENT_SKILLS.md`](../AGENT_SKILLS.md) before implementation.
 - Stretch goal. Do not claim zero-downtime or safe blue/green until DB migrations, worker consumers and shared resources are backward-compatible.
 
 ## Dependencies
@@ -64,7 +64,7 @@ As an operator, I want a new application slot validated before traffic switches 
 
 - `CICD-006 through CICD-015, E2E-010.`
 
-Refer to [`../../../TESTING.md`](../../../TESTING.md) for the detailed test specification. Add executable tests in the owning component; this list is not a substitute for test implementation.
+Refer to [`../../../TESTING.md`](../../TESTING.md) for the detailed test specification. Add executable tests in the owning component; this list is not a substitute for test implementation.
 
 ## Definition of Done
 
@@ -77,12 +77,12 @@ Refer to [`../../../TESTING.md`](../../../TESTING.md) for the detailed test spec
 
 ## Implementation notes / decisions
 
-Record important discoveries, deviations or unresolved questions here. Do not silently change an architecture boundary; use the decision log.
+COULD/stretch. Added a guarded switch helper (`scripts/blue-green-switch.sh`), source-controlled upstream template, and runbook/expand-contract requirements. No blue/green rehearsal or zero-downtime claim is made: the mandatory single-host staging deploy + smoke + image-only rollback path (STORY-028) is implemented. Carry-over reason: no second slot/proxy/staging host to validate traffic switching and the observation window in this environment.
 
 ## Completion evidence
 
-- Pull request / commit:
-- Test commands and results:
-- Demo / screenshot / trace / evaluation evidence:
-- Reviewer:
-- Completed on:
+- Delivered: switch helper + `deploy/nginx/leadflow-upstream.conf` + `docs/DEPLOYMENT.md` §7.
+- Pending: rehearsal evidence (AC-05), post-switch error-threshold rollback, slot observation window.
+- Honest alternative: image-only rollback path is documented and scripted.
+- Reviewer: pending (self-verified; PR review outstanding)
+- Completed on: 2026-12-12

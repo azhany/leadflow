@@ -22,8 +22,8 @@ As an AI engineer, I want lexical and semantic candidates combined consistently 
 
 ## Context and constraints
 
-- Follow the canonical [`TECHNICAL_SPEC.md`](../../TECHNICAL_SPEC.md), [`ARCHITECTURE.md`](../../ARCHITECTURE.md) and repository [`AGENTS.md`](../../../AGENTS.md).
-- Read the skill(s) relevant to the affected component from [`docs/AGENT_SKILLS.md`](../../AGENT_SKILLS.md) before implementation.
+- Follow the canonical [`TECHNICAL_SPEC.md`](../TECHNICAL_SPEC.md), [`ARCHITECTURE.md`](../ARCHITECTURE.md) and repository [`AGENTS.md`](../../AGENTS.md).
+- Read the skill(s) relevant to the affected component from [`docs/AGENT_SKILLS.md`](../AGENT_SKILLS.md) before implementation.
 - Do not make a reranker or separate vector database a prerequisite for this case study.
 
 ## Dependencies
@@ -60,7 +60,7 @@ As an AI engineer, I want lexical and semantic candidates combined consistently 
 
 - `RAG-005 through RAG-017, FAQ-006, OBS-006.`
 
-Refer to [`../../../TESTING.md`](../../../TESTING.md) for the detailed test specification. Add executable tests in the owning component; this list is not a substitute for test implementation.
+Refer to [`../../../TESTING.md`](../../TESTING.md) for the detailed test specification. Add executable tests in the owning component; this list is not a substitute for test implementation.
 
 ## Definition of Done
 

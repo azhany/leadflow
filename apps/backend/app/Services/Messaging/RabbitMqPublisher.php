@@ -63,6 +63,9 @@ class RabbitMqPublisher implements EventPublisher
             $message->set('application_headers', new AMQPTable([
                 'schema_version' => $event->schema_version,
                 'trace_id' => $event->payload['trace_id'] ?? null,
+                'traceparent' => $event->payload['traceparent'] ?? null,
+                'event_id' => $event->payload['event_id'] ?? null,
+                'conversation_id' => $event->payload['conversation_id'] ?? null,
             ]));
 
             $channel->basic_publish($message, $config['exchange'], $config['routing_key'], false, false);

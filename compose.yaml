@@ -78,13 +78,16 @@ services:
 
   backend:
     profiles: ["app"]
+    restart: unless-stopped
     build:
-      context: ./apps/backend
-      dockerfile: Dockerfile
+      # Root context so testdata fixtures ship with the image (STORY-028).
+      context: .
+      dockerfile: apps/backend/Dockerfile
     environment:
       APP_ENV: ${APP_ENV:-local}
       APP_URL: ${APP_URL:-http://localhost:8000}
       APP_KEY: ${APP_KEY:?Set APP_KEY via scripts/gen-local-secrets.sh}
+      DB_CONNECTION: pgsql
       DB_HOST: postgres
       DB_PORT: 5432
       DB_DATABASE: ${DB_DATABASE:-lead_agent}
@@ -102,7 +105,11 @@ services:
       FAQ_EVIDENCE_THRESHOLD: ${FAQ_EVIDENCE_THRESHOLD:-0.5}
       FAQ_TIE_MARGIN: ${FAQ_TIE_MARGIN:-0.05}
       FAQ_SEARCH_LIMIT: ${FAQ_SEARCH_LIMIT:-5}
+      LOG_CHANNEL: ${LOG_CHANNEL:-json}
       LOG_LEVEL: ${LOG_LEVEL:-info}
+      INTERNAL_ALLOWED_SERVICE_IDS: ${INTERNAL_ALLOWED_SERVICE_IDS:-leadflow-worker}
+      # Optional; when unset /metrics is loopback-only in this stack.
+      METRICS_TOKEN_FILE: ${METRICS_TOKEN_FILE:-}
     secrets:
       - db_app_password
       - rabbitmq_admin_password
@@ -117,11 +124,45 @@ services:
       - "127.0.0.1:8000:8000"
     networks: [leadflow]
 
+  publisher:
+    profiles: ["app"]
+    restart: unless-stopped
+    build:
+      context: .
+      dockerfile: apps/backend/Dockerfile
+    command: ["php", "artisan", "outbox:publish", "--work", "--interval=1"]
+    environment:
+      APP_ENV: ${APP_ENV:-local}
+      APP_URL: ${APP_URL:-http://localhost:8000}
+      APP_KEY: ${APP_KEY:?Set APP_KEY via scripts/gen-local-secrets.sh}
+      DB_CONNECTION: pgsql
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_DATABASE: ${DB_DATABASE:-lead_agent}
+      DB_USERNAME: ${DB_USERNAME:-lead_agent_app}
+      DB_PASSWORD_FILE: /run/secrets/db_app_password
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USERNAME: ${RABBITMQ_DEFAULT_USER:-lead_agent_admin}
+      RABBITMQ_PASSWORD_FILE: /run/secrets/rabbitmq_admin_password
+      LOG_CHANNEL: ${LOG_CHANNEL:-json}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    secrets:
+      - db_app_password
+      - rabbitmq_admin_password
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks: [leadflow]
+
   worker:
     profiles: ["app"]
+    restart: unless-stopped
     build:
-      context: ./apps/worker
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: apps/worker/Dockerfile
     environment:
       LARAVEL_INTERNAL_BASE_URL: http://backend:8000
       RABBITMQ_HOST: rabbitmq
@@ -129,6 +170,7 @@ services:
       RABBITMQ_USERNAME: ${RABBITMQ_DEFAULT_USER:-lead_agent_admin}
       RABBITMQ_PASSWORD_FILE: /run/secrets/rabbitmq_admin_password
       INTERNAL_SERVICE_TOKEN_FILE: /run/secrets/internal_service_token
+      DECISION_PROVIDER: ${DECISION_PROVIDER:-deterministic}
       OPENROUTER_BASE_URL: ${OPENROUTER_BASE_URL:-https://openrouter.ai}
       OPENROUTER_DECISIONS_MODEL: ${OPENROUTER_DECISIONS_MODEL:-typesafe/jev-1.14}
       OPENROUTER_CHAT_MODEL: ${OPENROUTER_CHAT_MODEL:-REPLACE_WITH_PINNED_MODEL_ID}
@@ -143,6 +185,7 @@ services:
       FAQ_RETRIEVAL_MODE: ${FAQ_RETRIEVAL_MODE:-full_text}
       FAQ_SEARCH_LIMIT: ${FAQ_SEARCH_LIMIT:-5}
       OTEL_SERVICE_NAME: ${OTEL_SERVICE_NAME:-lead-agent-worker}
+      INTERNAL_SERVICE_ID: ${INTERNAL_SERVICE_ID:-leadflow-worker}
       LOG_LEVEL: ${LOG_LEVEL:-info}
     secrets:
       - rabbitmq_admin_password
@@ -153,15 +196,19 @@ services:
         condition: service_healthy
       backend:
         condition: service_started
+    ports:
+      # Worker metrics/health for local scraping; not public in staging.
+      - "127.0.0.1:9100:9100"
     networks: [leadflow]
 
   frontend:
     profiles: ["app", "frontend"]
+    restart: unless-stopped
     build:
       context: ./apps/frontend
       dockerfile: Dockerfile
     ports:
-      - "127.0.0.1:5173:5173"
+      - "127.0.0.1:5173:80"
     depends_on:
       - backend
     networks: [leadflow]

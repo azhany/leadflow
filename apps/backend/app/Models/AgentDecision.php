@@ -11,6 +11,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $business_id
  * @property string $inbound_event_id
  * @property string $outcome
+ * @property int|null $latency_ms
+ * @property array<string, mixed>|null $usage
  */
 class AgentDecision extends Model
 {
@@ -44,6 +46,7 @@ class AgentDecision extends Model
             'answers' => 'array',
             'usage' => 'array',
             'score' => 'float',
+            'latency_ms' => 'integer',
         ];
     }
 

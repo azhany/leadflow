@@ -1,0 +1,57 @@
+<script setup lang="ts">
+import { onMounted, ref } from 'vue'
+import { fetchSession, logout, setCsrfToken } from './api'
+import type { SessionResponse } from './types'
+import LoginView from './views/LoginView.vue'
+
+const session = ref<SessionResponse | null>(null)
+const loading = ref(true)
+const error = ref('')
+
+onMounted(async () => {
+  try {
+    session.value = await fetchSession()
+  } catch {
+    error.value = 'Could not reach the inbox API. Check that the backend is running.'
+  } finally {
+    loading.value = false
+  }
+})
+
+function onAuthenticated(next: SessionResponse): void {
+  setCsrfToken(next.csrf_token)
+  session.value = next
+}
+
+async function onLogout(): Promise<void> {
+  await logout()
+  session.value = null
+}
+</script>
+
+<template>
+  <div class="app-shell">
+    <header class="app-header">
+      <div>
+        <p class="eyebrow">LeadFlow</p>
+        <h1>Sales inbox</h1>
+      </div>
+      <div v-if="session?.authenticated" class="user-block">
+        <span class="ownership-badge">SALES</span>
+        <span>{{ session.user?.name }}</span>
+        <button type="button" class="link-button" @click="onLogout">Sign out</button>
+      </div>
+    </header>
+
+    <main id="main-content">
+      <p v-if="loading" role="status">Loading…</p>
+      <p v-else-if="error" class="error" role="alert">{{ error }}</p>
+      <LoginView v-else-if="!session?.authenticated" @authenticated="onAuthenticated" />
+      <router-view v-else />
+    </main>
+
+    <footer class="app-footer">
+      <span>Synthetic demo data only. Customer text is rendered as plain text.</span>
+    </footer>
+  </div>
+</template>

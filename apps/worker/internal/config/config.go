@@ -11,15 +11,16 @@ import (
 )
 
 type Config struct {
-	RabbitMQ         RabbitMQ
-	Laravel          Laravel
-	Worker           Worker
-	Health           Health
-	OpenRouter       OpenRouter
-	DecisionProvider string
-	Thresholds       Thresholds
-	Retrieval        Retrieval
-	LogLevel         string
+	RabbitMQ          RabbitMQ
+	Laravel           Laravel
+	Worker            Worker
+	Health            Health
+	OpenRouter        OpenRouter
+	DecisionProvider  string
+	Thresholds        Thresholds
+	Retrieval         Retrieval
+	InternalServiceID string
+	LogLevel          string
 }
 
 // Retrieval configures FAQ search against the control plane
@@ -110,8 +111,8 @@ func Load() (Config, error) {
 		return Config{}, fmt.Errorf("openrouter api key: %w", err)
 	}
 	decisionProvider := strings.ToLower(getenv("DECISION_PROVIDER", "deterministic"))
-	if decisionProvider != "deterministic" && decisionProvider != "openrouter" {
-		return Config{}, fmt.Errorf("DECISION_PROVIDER must be deterministic|openrouter, got %q", decisionProvider)
+	if decisionProvider != "deterministic" && decisionProvider != "openrouter" && decisionProvider != "fake_failure" {
+		return Config{}, fmt.Errorf("DECISION_PROVIDER must be deterministic|openrouter|fake_failure, got %q", decisionProvider)
 	}
 
 	retrievalMode := strings.ToLower(getenv("FAQ_RETRIEVAL_MODE", "full_text"))
@@ -188,7 +189,8 @@ func Load() (Config, error) {
 			Mode:  retrievalMode,
 			Limit: retrievalLimit,
 		},
-		LogLevel: getenv("LOG_LEVEL", "info"),
+		InternalServiceID: getenv("INTERNAL_SERVICE_ID", "leadflow-worker"),
+		LogLevel:          getenv("LOG_LEVEL", "info"),
 	}, nil
 }
 

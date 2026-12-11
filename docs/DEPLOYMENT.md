@@ -45,15 +45,28 @@ Do not call free/cheap external model APIs on every PR. Live-provider tests belo
 
 Use workflow YAML for orchestration, concurrency, permissions, approvals, artifact passing and job dependencies. Put reusable and reviewable operations in scripts under `scripts/`.
 
-Suggested scripts:
+Implemented scripts:
 
-- `scripts/ci.sh` — local equivalent of static checks and test commands.
-- `scripts/deploy-staging.sh` — deploy a specified immutable image digest/version.
-- `scripts/smoke-test.sh` — health check and synthetic workflow scenarios.
-- `scripts/rollback.sh` — restore previous application image/config and verify health.
-- `scripts/blue-green-switch.sh` — optional proxy upstream switch after validation.
+- `scripts/deploy-staging.sh` — validates an immutable SHA/digest tag, refuses `latest`, runs expand-only migrations, pulls pinned images, waits for readiness, runs smoke, preserves the previous manifest and auto-rolls back on failure. `--dry-run` prints the plan.
+- `scripts/migrate-staging.sh` — `php artisan migrate --force --isolated` in the backend container; forward-compatible only.
+- `scripts/smoke-test.sh` — readiness + `php artisan leadflow:smoke` inside the backend container; writes `artifacts/deployments/smoke-*.log`.
+- `scripts/rollback.sh` — restores the previous image tag from `artifacts/deployments/previous.env`, waits for readiness, runs smoke; never reverses destructive migrations.
+- `scripts/blue-green-switch.sh` — optional slot/upstream switch helper (see §7); no zero-downtime claim without rehearsal.
+- `scripts/ci.sh` — local equivalent of the static/test checks (when present).
 
-Scripts must validate arguments, use `set -Eeuo pipefail`, avoid printing secrets, return non-zero on failure and be safe to rerun. Avoid unsafe `eval`. Do not run migrations or destructive container commands without a clear environment guard.
+Every script uses `set -Eeuo pipefail`, validates arguments, uses a `DEPLOY_ENV=staging` guard, avoids printing secrets, and is safe to rerun. Deployment images are built by `.github/workflows/deploy-staging.yml` with GitHub Actions provenance and SBOM labels.
+
+### Staging workflow
+
+`deploy-staging.yml` runs after the `CI` workflow succeeds on `main` (or by manual `workflow_dispatch`). It:
+
+1. resolves the commit SHA as the immutable image tag;
+2. builds/pushes `leadflow-backend`, `leadflow-worker`, `leadflow-frontend` to GHCR;
+3. only runs the deploy job when `vars.STAGING_ENABLED == 'true'`, protected by the `staging` GitHub Environment;
+4. authenticates over SSH, checks out the same SHA on the host, and runs `scripts/deploy-staging.sh --image-tag <sha>`;
+5. uploads the smoke log as an artifact.
+
+Until a registry and staging host are provided, use the manual dry-run: `IMAGE_TAG=<sha> scripts/deploy-staging.sh --dry-run`. No live staging URL is claimed.
 
 ## 6. Smoke test
 
@@ -72,6 +85,8 @@ Smoke tests must clean up their own synthetic records or use a dedicated test te
 ## 7. Blue/green production-style extension
 
 For a single-host demonstration, two application slots can be represented by separate Compose project/service sets (blue and green) behind Caddy/Nginx. Deploy the new immutable image into the inactive slot, run readiness/smoke tests, then change the proxy upstream. Keep the old slot available during the observation window. A failed smoke test must leave traffic on the old slot.
+
+The repository ships `deploy/nginx/leadflow-upstream.conf` and `scripts/blue-green-switch.sh --target blue|green` to render the active upstream and optionally reload a proxy container. This is a switch helper, not a completed blue/green rehearsal: no zero-downtime claim is made until both slots, proxy switching and the observation window are exercised in a real environment. The mandatory assessment path is the staging deployment + smoke + rollback above.
 
 Blue/green is only safe when:
 
@@ -100,6 +115,13 @@ Do not remove or rename a column in the same release that stops using it if the 
 - Verify Laravel readiness, worker consumption, queue age and synthetic FAQ/handoff smoke tests.
 - If the queue contains events with a new incompatible payload, pause consumers and use a version-aware compatibility handler; never discard messages silently.
 
+Implemented rollback:
+
+1. `deploy-staging.sh` records the previous tag in `artifacts/deployments/previous.env` before changing anything.
+2. `scripts/rollback.sh --previous-file artifacts/deployments/previous.env` restores that tag and pins it in `current.env`.
+3. The script waits for `/health/ready` and runs `leadflow:smoke`; failure exits non-zero and leaves logs for investigation.
+4. Run it first with `--dry-run` to validate the plan, then for real on staging.
+
 ## 10. GitHub Actions security
 
 - Use least-privilege `permissions` per job.
@@ -113,3 +135,5 @@ Do not remove or rename a column in the same release that stops using it if the 
 ## 11. Rollback drill acceptance
 
 A rollback is not complete because a script exists. Rehearse it at least once in the demo environment: deploy a known-good version, deploy a deliberately failing candidate, demonstrate that traffic remains on or returns to the known-good version, then run the smoke test and capture the evidence.
+
+Evidence belongs in `artifacts/deployments/` (smoke log + current/previous tags) and `docs/demo/EVIDENCE.md`. In this environment, the staging host is not provisioned, so the rehearsal is explicitly recorded as **pending**, not claimed as passed.

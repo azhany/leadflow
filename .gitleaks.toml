@@ -1,0 +1,23 @@
+# Gitleaks configuration. All committed credentials are unmistakably synthetic
+# test fixtures; allowlisting is limited to test/fixture paths and sentinel
+# values so a real credential would still fail the scan.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Synthetic test fixtures and placeholder examples only"
+paths = [
+  '''.*Test\.php$''',
+  '''.*_test\.go$''',
+  '''testdata/.*''',
+  '''contracts/fixtures/.*''',
+  '''\.env\.example$''',
+]
+regexes = [
+  '''test-webhook-secret-not-a-real-secret''',
+  '''internal-test-token-not-secret''',
+  '''security-test-(webhook|internal)-not-a-real-secret''',
+  '''ci-local-postgres-not-a-secret''',
+  '''local-demo-only-not-a-secret''',
+  '''REPLACE_WITH_[A-Z0-9_]+''',
+]

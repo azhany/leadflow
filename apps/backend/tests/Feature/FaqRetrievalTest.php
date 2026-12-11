@@ -12,8 +12,6 @@ use App\Services\Retrieval\FaqSearchOutcome;
 use App\Services\Retrieval\FaqSearchService;
 use Illuminate\Support\Facades\Config;
 
-const RETRIEVAL_FIXTURE = '/home/azhany/www/leadflow/testdata/faq-fixture.json';
-
 function retrievalSearch(string $query, ?string $language = null, ?int $limit = null): FaqSearchOutcome
 {
     return app(FaqSearchService::class)->search('biz-seri-bersih-demo', $query, $language, $limit);
@@ -21,7 +19,7 @@ function retrievalSearch(string $query, ?string $language = null, ?int $limit = 
 
 beforeEach(function () {
     Config::set('services.simulated_webhook.secret', 'test-webhook-secret-not-a-real-secret');
-    app(FaqFixtureImporter::class)->import(RETRIEVAL_FIXTURE);
+    app(FaqFixtureImporter::class)->import(repo_path('testdata/faq-fixture.json'));
 });
 
 // AC-01 / FAQ-001: exact match returns the candidate with canonical text.

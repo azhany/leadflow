@@ -1,0 +1,64 @@
+# Staging overlay (STORY-028). Never builds on the host: images are pinned by
+# commit SHA/digest produced by the deploy workflow. Use with:
+#   docker compose -f compose.yaml -f compose.staging.yaml ...
+#
+# Required env: REGISTRY, IMAGE_TAG (or BACKEND_IMAGE/WORKER_IMAGE/FRONTEND_IMAGE
+# for digest-pinned rollbacks), SECRETS_DIR (default /run/leadflow-secrets).
+name: leadflow-staging
+
+secrets:
+  db_password:
+    file: ${SECRETS_DIR:-/run/leadflow-secrets}/db_password
+  db_app_password:
+    file: ${SECRETS_DIR:-/run/leadflow-secrets}/db_app_password
+  rabbitmq_admin_password:
+    file: ${SECRETS_DIR:-/run/leadflow-secrets}/rabbitmq_admin_password
+  internal_service_token:
+    file: ${SECRETS_DIR:-/run/leadflow-secrets}/internal_service_token
+  webhook_signing_secret:
+    file: ${SECRETS_DIR:-/run/leadflow-secrets}/webhook_signing_secret
+  openrouter_api_key:
+    file: ${SECRETS_DIR:-/run/leadflow-secrets}/openrouter_api_key
+
+services:
+  postgres:
+    restart: unless-stopped
+    ports: []
+
+  rabbitmq:
+    restart: unless-stopped
+    ports: []
+
+  backend:
+    image: ${BACKEND_IMAGE:-${REGISTRY:?REGISTRY is required}/leadflow-backend:${IMAGE_TAG:?IMAGE_TAG is required}}
+    restart: unless-stopped
+    environment:
+      APP_ENV: staging
+      APP_DEBUG: "false"
+      DB_CONNECTION: pgsql
+      APP_URL: ${STAGING_APP_URL:-http://127.0.0.1:5173}
+      LOG_CHANNEL: json
+    ports:
+      - "127.0.0.1:8000:8000"
+
+  publisher:
+    image: ${BACKEND_IMAGE:-${REGISTRY:?REGISTRY is required}/leadflow-backend:${IMAGE_TAG:?IMAGE_TAG is required}}
+    restart: unless-stopped
+    environment:
+      APP_ENV: staging
+      LOG_CHANNEL: json
+
+  worker:
+    image: ${WORKER_IMAGE:-${REGISTRY:?REGISTRY is required}/leadflow-worker:${IMAGE_TAG:?IMAGE_TAG is required}}
+    restart: unless-stopped
+    environment:
+      APP_ENV: staging
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    ports:
+      - "127.0.0.1:9100:9100"
+
+  frontend:
+    image: ${FRONTEND_IMAGE:-${REGISTRY:?REGISTRY is required}/leadflow-frontend:${IMAGE_TAG:?IMAGE_TAG is required}}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5173:80"

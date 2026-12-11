@@ -1,5 +1,6 @@
 <?php
 
+use App\Logging\RedactingJsonFormatter;
 use Monolog\Handler\NullHandler;
 use Monolog\Handler\StreamHandler;
 use Monolog\Handler\SyslogUdpHandler;
@@ -102,6 +103,19 @@ return [
                 'stream' => 'php://stderr',
             ],
             'formatter' => env('LOG_STDERR_FORMATTER'),
+            'processors' => [PsrLogMessageProcessor::class],
+        ],
+
+        // Structured JSON on stderr with redaction and correlation fields.
+        // Used by container deployments (STORY-025); local dev keeps `single`.
+        'json' => [
+            'driver' => 'monolog',
+            'level' => env('LOG_LEVEL', 'info'),
+            'handler' => StreamHandler::class,
+            'handler_with' => [
+                'stream' => 'php://stderr',
+            ],
+            'formatter' => RedactingJsonFormatter::class,
             'processors' => [PsrLogMessageProcessor::class],
         ],
 

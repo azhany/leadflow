@@ -11,6 +11,8 @@ import (
 	"io"
 	"net/http"
 	"time"
+
+	"leadflow/worker/internal/telemetry"
 )
 
 const (
@@ -84,7 +86,7 @@ type FAQCandidates struct {
 	Candidates    []FAQCandidate `json:"candidates"`
 }
 
-// FAQSearchRequest is the worker-side shape of POST /internal/v1/faq/search.
+// FAQSearchRequest is the worker-side shape of POST /api/internal/v1/faq/search.
 // business_id is derived from the event context and sent as a cross-check;
 // the server remains the authority on business scope.
 type FAQSearchRequest struct {
@@ -151,20 +153,26 @@ func (e *APIError) Retryable() bool {
 type Client struct {
 	baseURL      string
 	serviceToken string
+	serviceID    string
 	http         *http.Client
 }
 
-func NewClient(baseURL, serviceToken string, timeout time.Duration) *Client {
+func NewClient(baseURL, serviceToken string, timeout time.Duration, serviceID ...string) *Client {
+	id := "leadflow-worker"
+	if len(serviceID) > 0 && serviceID[0] != "" {
+		id = serviceID[0]
+	}
 	return &Client{
 		baseURL:      baseURL,
 		serviceToken: serviceToken,
+		serviceID:    id,
 		http:         &http.Client{Timeout: timeout},
 	}
 }
 
 func (c *Client) GetContext(ctx context.Context, eventID string) (*Context, error) {
 	var out Context
-	if err := c.do(ctx, http.MethodGet, "/internal/v1/events/"+eventID+"/context", nil, &out); err != nil {
+	if err := c.do(ctx, http.MethodGet, "/api/internal/v1/events/"+eventID+"/context", nil, &out); err != nil {
 		return nil, err
 	}
 	if out.Event.ProviderEventID == "" {
@@ -191,7 +199,7 @@ func (c *Client) SearchFAQ(ctx context.Context, req FAQSearchRequest) (*FAQCandi
 	}
 
 	var out FAQCandidates
-	if err := c.do(ctx, http.MethodPost, "/internal/v1/faq/search", body, &out); err != nil {
+	if err := c.do(ctx, http.MethodPost, "/api/internal/v1/faq/search", body, &out); err != nil {
 		return nil, err
 	}
 	if out.SchemaVersion != "" && out.SchemaVersion != SchemaFAQ {
@@ -202,7 +210,7 @@ func (c *Client) SearchFAQ(ctx context.Context, req FAQSearchRequest) (*FAQCandi
 
 func (c *Client) CommitAction(ctx context.Context, conversationID string, proposal ActionProposal) (*ActionResult, error) {
 	var out ActionResult
-	if err := c.do(ctx, http.MethodPost, "/internal/v1/conversations/"+conversationID+"/actions", proposal, &out); err != nil {
+	if err := c.do(ctx, http.MethodPost, "/api/internal/v1/conversations/"+conversationID+"/actions", proposal, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -224,6 +232,11 @@ func (c *Client) do(ctx context.Context, method, path string, body any, out any)
 	}
 	req.Header.Set("Authorization", "Bearer "+c.serviceToken)
 	req.Header.Set("Accept", "application/json")
+	req.Header.Set("X-Service-Id", c.serviceID)
+	if traceID := telemetry.TraceID(ctx); traceID != "" {
+		req.Header.Set("X-Trace-Id", traceID)
+		req.Header.Set("traceparent", telemetry.Traceparent(traceID))
+	}
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}

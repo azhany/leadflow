@@ -8,6 +8,7 @@ use App\Models\InboundEvent;
 use App\Models\Message;
 use App\Models\OutboxEvent;
 use App\Services\ConversationService;
+use App\Support\TraceContext;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Carbon;
@@ -24,9 +25,11 @@ class SimulatedMessagingController extends Controller
         $data = $request->validated();
         $payloadHash = hash('sha256', $request->getContent());
         $receivedAt = Carbon::parse($data['received_at']);
+        // Correlation survives webhook -> outbox -> broker -> worker (OBS-001).
+        $traceId = $data['trace_id'] ?? (string) $request->attributes->get('trace_id', TraceContext::newTraceId());
 
         try {
-            return DB::transaction(function () use ($data, $payloadHash, $receivedAt) {
+            return DB::transaction(function () use ($data, $payloadHash, $receivedAt, $traceId) {
                 $existing = InboundEvent::query()
                     ->where('provider_event_id', $data['provider_event_id'])
                     ->lockForUpdate()
@@ -34,6 +37,12 @@ class SimulatedMessagingController extends Controller
 
                 if ($existing !== null) {
                     if (hash_equals($existing->payload_hash, $payloadHash)) {
+                        // Counter for OBS-005; no new business effect.
+                        AuditEvent::record('webhook', (string) $existing->conversation_id, 'inbound_event.duplicate', null, null, [
+                            'provider_event_id' => $data['provider_event_id'],
+                            'trace_id' => $traceId,
+                        ]);
+
                         return response()->json([
                             'outcome' => 'duplicate',
                             'event_id' => (string) $existing->getKey(),
@@ -65,7 +74,7 @@ class SimulatedMessagingController extends Controller
                     'channel' => $data['channel'],
                     'payload_hash' => $payloadHash,
                     'status' => 'received',
-                    'trace_id' => $data['trace_id'] ?? null,
+                    'trace_id' => $traceId,
                     'received_at' => $receivedAt,
                 ]);
 
@@ -78,7 +87,7 @@ class SimulatedMessagingController extends Controller
                     'received_at' => $receivedAt,
                     'metadata' => array_filter([
                         'language' => $data['message']['language'] ?? null,
-                        'trace_id' => $data['trace_id'] ?? null,
+                        'trace_id' => $traceId,
                     ]),
                 ]);
 
@@ -95,6 +104,7 @@ class SimulatedMessagingController extends Controller
                         'business_id' => $conversation->business_id,
                         'channel' => $event->channel,
                         'trace_id' => $event->trace_id,
+                        'traceparent' => TraceContext::traceparent((string) $event->trace_id),
                         'received_at' => $receivedAt->toIso8601String(),
                     ],
                     'status' => 'pending',

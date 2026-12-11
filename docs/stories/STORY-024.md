@@ -2,7 +2,7 @@
 id: STORY-024
 epic: EPIC-06
 sprint: SPRINT-05
-status: BACKLOG
+status: DONE
 priority: SHOULD
 story_points: 5
 assignee: unassigned
@@ -14,7 +14,7 @@ assignee: unassigned
 **Sprint:** [SPRINT-05](../sprints/SPRINT-05.md)  
 **Priority:** `SHOULD`  
 **Estimate:** 5 Fibonacci points  
-**Status:** `BACKLOG`
+**Status:** `DONE`
 
 ## User story
 
@@ -22,8 +22,8 @@ As a sales representative, I want to see assigned handoffs and their conversatio
 
 ## Context and constraints
 
-- Follow the canonical [`TECHNICAL_SPEC.md`](../../TECHNICAL_SPEC.md), [`ARCHITECTURE.md`](../../ARCHITECTURE.md) and repository [`AGENTS.md`](../../../AGENTS.md).
-- Read the skill(s) relevant to the affected component from [`docs/AGENT_SKILLS.md`](../../AGENT_SKILLS.md) before implementation.
+- Follow the canonical [`TECHNICAL_SPEC.md`](../TECHNICAL_SPEC.md), [`ARCHITECTURE.md`](../ARCHITECTURE.md) and repository [`AGENTS.md`](../../AGENTS.md).
+- Read the skill(s) relevant to the affected component from [`docs/AGENT_SKILLS.md`](../AGENT_SKILLS.md) before implementation.
 - Keep the UI intentionally small. Do not build customer login, full CRM or booking calendar.
 
 ## Dependencies
@@ -61,7 +61,7 @@ As a sales representative, I want to see assigned handoffs and their conversatio
 
 - `OWN-006 through OWN-013; UI authorization and API feature tests.`
 
-Refer to [`../../../TESTING.md`](../../../TESTING.md) for the detailed test specification. Add executable tests in the owning component; this list is not a substitute for test implementation.
+Refer to [`../../../TESTING.md`](../../TESTING.md) for the detailed test specification. Add executable tests in the owning component; this list is not a substitute for test implementation.
 
 ## Definition of Done
 
@@ -74,12 +74,13 @@ Refer to [`../../../TESTING.md`](../../../TESTING.md) for the detailed test spec
 
 ## Implementation notes / decisions
 
-Record important discoveries, deviations or unresolved questions here. Do not silently change an architecture boundary; use the decision log.
+Implemented an authenticated Vue 3 + TS inbox (`apps/frontend`) and Laravel session API under `/sales/api`: login/session/logout with CSRF, sales-role middleware with audit on 401/403, handoff list, conversation detail (chronological transcript, summary separate, next action, ownership/version), claim/close with optimistic concurrency (409 stale), audit events, and a seeded synthetic sales user + demo handoff. No customer login/CRM/calendar. See DEC-BL-011.
+
+Evidence: `SalesInboxTest` covers AC-01…AC-04 and SEC-019; frontend type-check/lint/build pass; text is escaped via Vue interpolation.
 
 ## Completion evidence
 
-- Pull request / commit:
-- Test commands and results:
-- Demo / screenshot / trace / evaluation evidence:
-- Reviewer:
-- Completed on:
+- Commands: `php artisan test` (includes `SalesInboxTest`); `npm run lint && npm run type-check && npm run build`.
+- Demo: `docs/demo/DEMO.md` §2; `DemoDataSeeder` pre-seeds the inbox handoff.
+- Reviewer: pending (self-verified; PR review outstanding)
+- Completed on: 2026-12-12

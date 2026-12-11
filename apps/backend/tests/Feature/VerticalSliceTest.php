@@ -42,7 +42,7 @@ function sendSliceEvent(object $test, string $text, string $providerEventId, str
 
 beforeEach(function () {
     Config::set('services.simulated_webhook.secret', SLICE_WEBHOOK_SECRET);
-    app(FaqFixtureImporter::class)->import('/home/azhany/www/leadflow/testdata/faq-fixture.json');
+    app(FaqFixtureImporter::class)->import(repo_path('testdata/faq-fixture.json'));
 });
 
 it('answers a routine FAQ question with the canonical approved answer (E2E-001)', function () {

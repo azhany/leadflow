@@ -3,10 +3,8 @@
 use App\Models\FaqEntry;
 use App\Services\FaqFixtureImporter;
 
-const FIXTURE_PATH = '/home/azhany/www/leadflow/testdata/faq-fixture.json';
-
 beforeEach(function () {
-    app(FaqFixtureImporter::class)->import(FIXTURE_PATH);
+    app(FaqFixtureImporter::class)->import(repo_path('testdata/faq-fixture.json'));
 });
 
 it('imports the synthetic FAQ fixture with stable ids, language, status and version (FAQ-001)', function () {
@@ -71,7 +69,7 @@ it('bumps version and invalidates retrieval artefacts on edit+reapprove (FAQ-005
 });
 
 it('is idempotent across repeated imports', function () {
-    $stats = app(FaqFixtureImporter::class)->import(FIXTURE_PATH);
+    $stats = app(FaqFixtureImporter::class)->import(repo_path('testdata/faq-fixture.json'));
 
     expect($stats['created'])->toBe(0)
         ->and($stats['updated'])->toBe(0)

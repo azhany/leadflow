@@ -7,6 +7,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net"
 	"net/http"
@@ -19,6 +20,7 @@ import (
 	"leadflow/worker/internal/config"
 	"leadflow/worker/internal/consumer"
 	"leadflow/worker/internal/laravel"
+	"leadflow/worker/internal/metrics"
 	"leadflow/worker/internal/orchestrator"
 	"leadflow/worker/internal/policy"
 	"leadflow/worker/internal/providers/chat"
@@ -40,7 +42,8 @@ func run() error {
 	}
 
 	log := telemetry.NewLogger(cfg.LogLevel)
-	httpClient := laravel.NewClient(cfg.Laravel.BaseURL, cfg.Laravel.ServiceToken, cfg.Laravel.Timeout)
+	registry := metrics.NewRegistry()
+	httpClient := laravel.NewClient(cfg.Laravel.BaseURL, cfg.Laravel.ServiceToken, cfg.Laravel.Timeout, cfg.InternalServiceID)
 
 	var decisionsClient *decisions.Client
 	if cfg.DecisionProvider == "openrouter" {
@@ -64,6 +67,7 @@ func run() error {
 		},
 		RetrievalMode: cfg.Retrieval.Mode,
 		SearchLimit:   cfg.Retrieval.Limit,
+		Metrics:       registry,
 	})
 	log.Info("decision provider configured", "provider", cfg.DecisionProvider, "model", cfg.OpenRouter.DecisionsModel, "summary_model_set", chatClient != nil)
 
@@ -91,9 +95,16 @@ func run() error {
 	}
 
 	cons := consumer.New(consumerCfg, log, func(ctx context.Context, d consumer.Delivery) error {
+		started := time.Now()
 		msgCtx, cancel := context.WithTimeout(ctx, cfg.Worker.ProviderTimeout)
 		defer cancel()
-		return flow.Handle(msgCtx, d)
+		err := flow.Handle(msgCtx, d)
+		registry.Add("leadflow_worker_event_duration_ms_total", nil, float64(time.Since(started).Milliseconds()))
+		registry.Inc("leadflow_worker_events_total", map[string]string{"result": errorClass(err)})
+		if err != nil {
+			registry.Inc("leadflow_worker_event_errors_total", map[string]string{"class": errorClass(err)})
+		}
+		return err
 	})
 
 	readinessClient := &http.Client{Timeout: 2 * time.Second}
@@ -111,7 +122,7 @@ func run() error {
 		}
 		defer resp.Body.Close()
 		return resp.StatusCode == http.StatusOK
-	})
+	}, registry)
 	if err != nil {
 		return err
 	}
@@ -129,7 +140,7 @@ func run() error {
 	return nil
 }
 
-func startHealthServer(addr string, live func() bool, ready func() bool) (*http.Server, error) {
+func startHealthServer(addr string, live func() bool, ready func() bool, registry *metrics.Registry) (*http.Server, error) {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/healthz", func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]string{"status": "live"})
@@ -141,6 +152,10 @@ func startHealthServer(addr string, live func() bool, ready func() bool) (*http.
 		}
 		w.WriteHeader(http.StatusServiceUnavailable)
 		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"status": "unavailable"})
+	})
+	mux.HandleFunc("/metrics", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/plain; version=0.0.4; charset=utf-8")
+		_, _ = w.Write([]byte(registry.Render()))
 	})
 
 	server := &http.Server{Addr: addr, Handler: mux, ReadHeaderTimeout: 5 * time.Second}
@@ -158,4 +173,19 @@ func writeJSON(w http.ResponseWriter, status int, body map[string]string) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
 	_ = json.NewEncoder(w).Encode(body)
+}
+
+func errorClass(err error) string {
+	if err == nil {
+		return "ok"
+	}
+	var permanent consumer.PermanentError
+	if errors.As(err, &permanent) {
+		return "permanent"
+	}
+	var retryable consumer.RetryableError
+	if errors.As(err, &retryable) {
+		return "retryable"
+	}
+	return "unclassified"
 }

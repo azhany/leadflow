@@ -123,3 +123,17 @@ No service is granted a secret it does not consume; the frontend receives none b
 - [ ] Logs and traces redact PII and credentials.
 - [ ] Staging and production credentials are separate.
 - [ ] Rotation procedure is documented and can be rehearsed with synthetic credentials.
+
+## 11. Implemented Sprint 5 controls (2026-12-12)
+
+- **Webhook:** HMAC-SHA256 over timestamp+raw body, configurable replay window (`WEBHOOK_REPLAY_WINDOW_SECONDS`, default 300s), JSON content-type enforcement, 64 KiB body cap, named rate limiter (`WEBHOOK_RATE_LIMIT`, default 120/min). Rejections store redacted `audit_events` metadata (reason, content type, opaque trace ID) and never the body/signature.
+- **Internal API:** constant-time bearer token plus least-privilege `X-Service-Id` allowlist (`INTERNAL_ALLOWED_SERVICE_IDS`). Missing/unlisted identity or bad token is rejected and audited; no conversation/FAQ data is returned. Worker sends `X-Service-Id: leadflow-worker` and a trace header.
+- **Sales inbox:** Laravel session authentication with CSRF token from `GET /sales/api/session`; `EnsureSalesUser` returns 401/403 and audits without content. Claim/close use optimistic version checks; stale/conflicting actions return 409 and are audited. Demo sales credentials are synthetic and must be overridden in staging.
+- **Prompt injection:** deterministic policy tests (PHP/Go/Python fixtures) prove injection/discount and secret-exfiltration text routes to handoff, never to an FAQ auto-reply or tool action. The model has no mutation tools; Laravel revalidates all proposals.
+- **Logging/trace redaction:** Laravel JSON formatter and Go slog handler redact credentials, customer references, message bodies and secret-shaped substrings. Query strings/bodies are not logged.
+- **Browser surface:** Vue text interpolation only (no `v-html`), CSP meta + nginx headers, no `VITE_*` server credentials, same-origin proxy; `/metrics` is not exposed through the frontend proxy.
+- **CI gates:** Gitleaks (config in `.gitleaks.toml`), `composer audit`, `npm audit --omit=dev`, `govulncheck`, and Trivy image scans for backend/worker/frontend are blocking PR jobs. Actions are pinned to commit SHAs.
+- **Image hygiene:** multi-stage builds, non-root runtime users, no secrets in `ARG`/`ENV`/layers, `.dockerignore` excludes local env/secret directories.
+- **Staging isolation:** staging uses a separate compose overlay, `DEPLOY_ENV=staging` guard, environment-gated workflow, and per-service file secrets from `SECRETS_DIR`; no production secret path is referenced by the staging workflow.
+
+Remaining accepted risk: Docker Compose file secrets are bind mounts, not an encrypted vault; host directory permissions and the external secret manager remain the security boundary.

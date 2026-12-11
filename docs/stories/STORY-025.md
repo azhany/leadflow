@@ -2,7 +2,7 @@
 id: STORY-025
 epic: EPIC-06
 sprint: SPRINT-05
-status: BACKLOG
+status: DONE
 priority: SHOULD
 story_points: 5
 assignee: unassigned
@@ -14,7 +14,7 @@ assignee: unassigned
 **Sprint:** [SPRINT-05](../sprints/SPRINT-05.md)  
 **Priority:** `SHOULD`  
 **Estimate:** 5 Fibonacci points  
-**Status:** `BACKLOG`
+**Status:** `DONE`
 
 ## User story
 
@@ -22,8 +22,8 @@ As an operator, I want to trace each inbound event through queueing, inference a
 
 ## Context and constraints
 
-- Follow the canonical [`TECHNICAL_SPEC.md`](../../TECHNICAL_SPEC.md), [`ARCHITECTURE.md`](../../ARCHITECTURE.md) and repository [`AGENTS.md`](../../../AGENTS.md).
-- Read the skill(s) relevant to the affected component from [`docs/AGENT_SKILLS.md`](../../AGENT_SKILLS.md) before implementation.
+- Follow the canonical [`TECHNICAL_SPEC.md`](../TECHNICAL_SPEC.md), [`ARCHITECTURE.md`](../ARCHITECTURE.md) and repository [`AGENTS.md`](../../AGENTS.md).
+- Read the skill(s) relevant to the affected component from [`docs/AGENT_SKILLS.md`](../AGENT_SKILLS.md) before implementation.
 - Do not log chain-of-thought, provider authorization headers, full prompts containing PII or unbounded high-cardinality identifiers as metric labels.
 
 ## Dependencies
@@ -62,7 +62,7 @@ As an operator, I want to trace each inbound event through queueing, inference a
 
 - `OBS-001 through OBS-008, SEC-011, SEC-012.`
 
-Refer to [`../../../TESTING.md`](../../../TESTING.md) for the detailed test specification. Add executable tests in the owning component; this list is not a substitute for test implementation.
+Refer to [`../../../TESTING.md`](../../TESTING.md) for the detailed test specification. Add executable tests in the owning component; this list is not a substitute for test implementation.
 
 ## Definition of Done
 
@@ -75,12 +75,13 @@ Refer to [`../../../TESTING.md`](../../../TESTING.md) for the detailed test spec
 
 ## Implementation notes / decisions
 
-Record important discoveries, deviations or unresolved questions here. Do not silently change an architecture boundary; use the decision log.
+Implemented correlation (`trace_id` from webhook through outbox/AMQP headers/worker/internal API), Laravel JSON logs with redaction, Go slog redaction, Laravel `/metrics` (webhook/duplicate/reject, outbox depth/age/failed, handoffs by reason, decision latency quantiles/outcomes, cost when present), worker `/metrics` counters, and `docs/OBSERVABILITY.md` with scrape config, alerts and runbook. Telemetry is best-effort and cannot break business processing. Full OTel SDK/collector export is deliberately out of scope (DEC-BL-012); stable W3C-compatible correlation fields are emitted.
+
+Evidence: `SecurityHardeningTest` trace/metrics tests; Go telemetry/metrics/client tests; OBS-001…008 traceability documented.
 
 ## Completion evidence
 
-- Pull request / commit:
-- Test commands and results:
-- Demo / screenshot / trace / evaluation evidence:
-- Reviewer:
-- Completed on:
+- Commands: `php artisan test`; `go test -race ./...`; `curl /metrics` (Laravel and worker).
+- Runbook: `docs/OBSERVABILITY.md`.
+- Reviewer: pending (self-verified; PR review outstanding)
+- Completed on: 2026-12-12

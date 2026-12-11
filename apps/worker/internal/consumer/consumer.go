@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"net"
 	"net/url"
+	"strings"
 	"sync"
 	"time"
 
@@ -213,6 +214,7 @@ func (c *Consumer) declareTopology(ch *amqp.Channel) error {
 func (c *Consumer) process(ctx context.Context, d amqp.Delivery) {
 	attempts := attemptsOf(d.Headers)
 	eventID := eventIDOf(d.Headers, d.Body)
+	traceID := traceIDOf(d.Headers)
 	delivery := Delivery{Body: d.Body, Headers: d.Headers, Attempts: attempts, EventID: eventID}
 
 	err := c.handler(ctx, delivery)
@@ -225,22 +227,22 @@ func (c *Consumer) process(ctx context.Context, d amqp.Delivery) {
 		switch {
 		case errors.As(err, &p):
 			// Straight to the dead-letter queue (main queue dead-letters to DLX).
-			c.log.Warn("permanent failure, dead-lettering", "event_id", eventID, "reason", p.Reason, "attempts", attempts)
+			c.log.Warn("permanent failure, dead-lettering", "event_id", eventID, "trace_id", traceID, "reason", p.Reason, "attempts", attempts)
 			_ = d.Nack(false, false)
 		case errors.As(err, &r):
 			if attempts >= c.cfg.MaxRedeliveries {
-				c.log.Error("retry budget exhausted, dead-lettering", "event_id", eventID, "attempts", attempts)
+				c.log.Error("retry budget exhausted, dead-lettering", "event_id", eventID, "trace_id", traceID, "attempts", attempts)
 				_ = d.Nack(false, false)
 				return
 			}
 			if err := c.republish(d, attempts+1); err != nil {
-				c.log.Error("republish failed; leaving unacked for redelivery", "event_id", eventID, "error", err)
+				c.log.Error("republish failed; leaving unacked for redelivery", "event_id", eventID, "trace_id", traceID, "error", err)
 				return // do not ack; broker redelivers
 			}
 			_ = d.Ack(false)
 		default:
 			// Unknown error class: do not ack, let the broker redeliver.
-			c.log.Error("unclassified handler failure", "event_id", eventID, "error", err)
+			c.log.Error("unclassified handler failure", "event_id", eventID, "trace_id", traceID, "error", err)
 		}
 	}
 }
@@ -294,6 +296,25 @@ func eventIDOf(headers amqp.Table, body []byte) string {
 	if headers != nil {
 		if id, ok := headers["event_id"].(string); ok {
 			return id
+		}
+	}
+	return ""
+}
+
+func traceIDOf(headers amqp.Table) string {
+	if headers == nil {
+		return ""
+	}
+	if id, ok := headers["trace_id"].(string); ok && id != "" {
+		return id
+	}
+	if tp, ok := headers["traceparent"].(string); ok {
+		if parts := len(tp); parts >= 55 {
+			// W3C traceparent: version-traceid-spanid-flags.
+			fields := strings.Split(tp, "-")
+			if len(fields) == 4 {
+				return fields[1]
+			}
 		}
 	}
 	return ""

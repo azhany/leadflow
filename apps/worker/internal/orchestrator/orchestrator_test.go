@@ -87,7 +87,7 @@ func (f *fakeLaravel) handler() http.Handler {
 func (f *fakeLaravel) handlerWithHistory(history []map[string]any, faqs []map[string]any) http.Handler {
 	mux := http.NewServeMux()
 
-	mux.HandleFunc("GET /internal/v1/events/{eventId}/context", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("GET /api/internal/v1/events/{eventId}/context", func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Authorization") != "Bearer test-token" {
 			http.Error(w, `{"error":"unauthorized"}`, http.StatusUnauthorized)
 			return
@@ -119,7 +119,7 @@ func (f *fakeLaravel) handlerWithHistory(history []map[string]any, faqs []map[st
 		})
 	})
 
-	mux.HandleFunc("POST /internal/v1/faq/search", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("POST /api/internal/v1/faq/search", func(w http.ResponseWriter, r *http.Request) {
 		if f.faqStatus != http.StatusOK {
 			http.Error(w, `{"error":"boom"}`, f.faqStatus)
 			return
@@ -140,7 +140,7 @@ func (f *fakeLaravel) handlerWithHistory(history []map[string]any, faqs []map[st
 		})
 	})
 
-	mux.HandleFunc("POST /internal/v1/conversations/{conversationId}/actions", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("POST /api/internal/v1/conversations/{conversationId}/actions", func(w http.ResponseWriter, r *http.Request) {
 		body, _ := io.ReadAll(r.Body)
 		var proposal map[string]any
 		if err := json.Unmarshal(body, &proposal); err != nil {

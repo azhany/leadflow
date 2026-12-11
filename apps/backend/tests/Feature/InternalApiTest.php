@@ -38,13 +38,17 @@ function internalWebhook(object $test, string $providerEventId, string $text = '
 
 function internalHeaders(): array
 {
-    return ['Authorization' => 'Bearer '.INTERNAL_TEST_TOKEN, 'Accept' => 'application/json'];
+    return [
+        'Authorization' => 'Bearer '.INTERNAL_TEST_TOKEN,
+        'X-Service-Id' => 'leadflow-worker',
+        'Accept' => 'application/json',
+    ];
 }
 
 beforeEach(function () {
     Config::set('services.simulated_webhook.secret', 'test-webhook-secret-not-a-real-secret');
     Config::set('messaging.internal_service_token', INTERNAL_TEST_TOKEN);
-    app(FaqFixtureImporter::class)->import('/home/azhany/www/leadflow/testdata/faq-fixture.json');
+    app(FaqFixtureImporter::class)->import(repo_path('testdata/faq-fixture.json'));
 });
 
 it('rejects unauthenticated internal calls (AC-04)', function () {
@@ -82,7 +86,7 @@ it('faq search returns only active approved candidates scoped to the event busin
         ->assertJsonPath('evidence.sufficient', false)
         ->assertJsonPath('evidence.reason', 'no_candidates');
 
-    app(FaqFixtureImporter::class)->import('/home/azhany/www/leadflow/testdata/faq-fixture.json');
+    app(FaqFixtureImporter::class)->import(repo_path('testdata/faq-fixture.json'));
 
     $response = $this->withHeaders(internalHeaders())
         ->postJson('/api/internal/v1/faq/search', ['event_id' => $event->getKey(), 'query' => 'Are you open on Saturdays?'])

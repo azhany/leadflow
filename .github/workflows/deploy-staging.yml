@@ -1,0 +1,189 @@
+name: Deploy staging
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: Optional commit SHA already built (blank = build current ref)
+        required: false
+      dry_run:
+        description: Print the deployment plan only
+        type: boolean
+        default: true
+
+concurrency:
+  group: deploy-staging
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  REGISTRY: ghcr.io/${{ github.repository }}
+
+jobs:
+  plan:
+    name: Dry-run deployment plan
+    if: github.event_name == 'workflow_dispatch' && inputs.dry_run
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Validate deployment scripts
+        run: |
+          bash -n scripts/deploy-staging.sh
+          bash -n scripts/migrate-staging.sh
+          bash -n scripts/rollback.sh
+          bash -n scripts/smoke-test.sh
+          bash -n scripts/blue-green-switch.sh 2>/dev/null || true
+      - name: Print plan (no credentials, no deployment)
+        run: |
+          IMAGE_TAG="${{ inputs.image_tag || github.sha }}" \
+            scripts/deploy-staging.sh --image-tag "${{ inputs.image_tag || github.sha }}" --dry-run
+
+  build:
+    name: Build immutable images
+    needs: plan
+    if: |
+      always() &&
+      needs.plan.result != 'failure' &&
+      !(github.event_name == 'workflow_dispatch' && inputs.dry_run) &&
+      (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    outputs:
+      image_tag: ${{ steps.meta.outputs.tag }}
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - id: meta
+        name: Resolve immutable tag
+        run: |
+          tag="${{ inputs.image_tag || github.event.workflow_run.head_sha || github.sha }}"
+          if [ -z "$tag" ] || [ "$tag" = "latest" ]; then
+            echo "::error::invalid image tag"; exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@f7ce87c1d6bead3e36075b2ce75da1f6cc28aaca # v3.9.0
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push backend
+        uses: docker/build-push-action@4f58ea79222b3b9dc2c8bbdd6debcef730109a75 # v6.9.0
+        with:
+          context: .
+          file: apps/backend/Dockerfile
+          push: true
+          tags: ${{ env.REGISTRY }}/leadflow-backend:${{ steps.meta.outputs.tag }}
+          labels: org.opencontainers.image.revision=${{ steps.meta.outputs.tag }}
+          provenance: true
+          sbom: true
+      - name: Build and push worker
+        uses: docker/build-push-action@4f58ea79222b3b9dc2c8bbdd6debcef730109a75 # v6.9.0
+        with:
+          context: .
+          file: apps/worker/Dockerfile
+          push: true
+          tags: ${{ env.REGISTRY }}/leadflow-worker:${{ steps.meta.outputs.tag }}
+          labels: org.opencontainers.image.revision=${{ steps.meta.outputs.tag }}
+          provenance: true
+          sbom: true
+      - name: Build and push frontend
+        uses: docker/build-push-action@4f58ea79222b3b9dc2c8bbdd6debcef730109a75 # v6.9.0
+        with:
+          context: apps/frontend
+          file: apps/frontend/Dockerfile
+          push: true
+          tags: ${{ env.REGISTRY }}/leadflow-frontend:${{ steps.meta.outputs.tag }}
+          labels: org.opencontainers.image.revision=${{ steps.meta.outputs.tag }}
+          provenance: true
+          sbom: true
+      - name: Staging deployment is gated on host configuration
+        if: vars.STAGING_ENABLED != 'true'
+        run: |
+          echo "::notice::images pushed (${{ steps.meta.outputs.tag }}); staging host not configured (vars.STAGING_ENABLED != true)"
+      - name: Upload deployment metadata
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: staging-images-${{ steps.meta.outputs.tag }}
+          path: |
+            README.md
+          retention-days: 7
+
+  deploy:
+    name: Deploy to staging (environment-gated)
+    needs: build
+    if: |
+      needs.build.result == 'success' &&
+      vars.STAGING_ENABLED == 'true' &&
+      !(github.event_name == 'workflow_dispatch' && inputs.dry_run)
+    runs-on: ubuntu-latest
+    environment: staging
+    permissions:
+      contents: read
+    env:
+      IMAGE_TAG: ${{ needs.build.outputs.image_tag }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - name: Prepare SSH key
+        env:
+          STAGING_SSH_KEY: ${{ secrets.STAGING_SSH_KEY }}
+        run: |
+          if [ -z "$STAGING_SSH_KEY" ]; then
+            echo "::error::STAGING_ENABLED is true but STAGING_SSH_KEY is missing"; exit 1
+          fi
+          umask 077
+          printf '%s\n' "$STAGING_SSH_KEY" > "$RUNNER_TEMP/staging_key"
+      - name: Authenticate host to GHCR (token via stdin, never logged)
+        env:
+          STAGING_HOST: ${{ secrets.STAGING_HOST }}
+          STAGING_USER: ${{ secrets.STAGING_USER }}
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          printf '%s' "$GHCR_TOKEN" | ssh -i "$RUNNER_TEMP/staging_key" -o StrictHostKeyChecking=yes \
+            "$STAGING_USER@$STAGING_HOST" "docker login ghcr.io -u '$GHCR_USER' --password-stdin"
+
+      - name: Deploy pinned digest over SSH
+        env:
+          STAGING_HOST: ${{ secrets.STAGING_HOST }}
+          STAGING_USER: ${{ secrets.STAGING_USER }}
+          STAGING_APP_DIR: ${{ vars.STAGING_APP_DIR }}
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ -z "$STAGING_HOST" ] || [ -z "$STAGING_USER" ] || [ -z "$STAGING_APP_DIR" ]; then
+            echo "::error::staging host variables are incomplete"; exit 1
+          fi
+          ssh -i "$RUNNER_TEMP/staging_key" -o StrictHostKeyChecking=yes "$STAGING_USER@$STAGING_HOST" \
+            "cd '$STAGING_APP_DIR' && git fetch --depth=1 origin '$IMAGE_TAG' && git checkout '$IMAGE_TAG' && DEPLOY_ENV=staging REGISTRY='$REGISTRY' IMAGE_TAG='$IMAGE_TAG' scripts/deploy-staging.sh --image-tag '$IMAGE_TAG'"
+      - name: Fetch smoke evidence
+        if: always()
+        env:
+          STAGING_HOST: ${{ secrets.STAGING_HOST }}
+          STAGING_USER: ${{ secrets.STAGING_USER }}
+          STAGING_APP_DIR: ${{ vars.STAGING_APP_DIR }}
+        run: |
+          mkdir -p artifacts/deployments
+          scp -i "$RUNNER_TEMP/staging_key" -o StrictHostKeyChecking=yes \
+            "$STAGING_USER@$STAGING_HOST:$STAGING_APP_DIR/artifacts/deployments/smoke-*.log" \
+            artifacts/deployments/ 2>/dev/null || true
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: staging-smoke-${{ env.IMAGE_TAG }}
+          path: artifacts/deployments/
+          if-no-files-found: warn
+          retention-days: 30

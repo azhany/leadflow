@@ -9,7 +9,10 @@ use App\Services\Retrieval\FaqSearchService;
 use App\Services\Retrieval\HybridCandidateMerger;
 use App\Services\Retrieval\LexicalFaqRetriever;
 use App\Services\Retrieval\PostgresFullTextFaqRetriever;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\ServiceProvider;
 
@@ -46,6 +49,15 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        //
+        RateLimiter::for('webhook', fn (Request $request) => Limit::perMinute(
+            (int) config('security.webhook.rate_limit_per_minute', 120)
+        )->by('webhook:'.$request->ip()));
+
+        RateLimiter::for('internal', fn (Request $request) => Limit::perMinute(
+            (int) config('security.internal.rate_limit_per_minute', 300)
+        )->by('internal:'.($request->header('X-Service-Id') ?: $request->ip())));
+
+        RateLimiter::for('sales-login', fn (Request $request) => Limit::perMinute(5)
+            ->by('sales-login:'.$request->ip()));
     }
 }

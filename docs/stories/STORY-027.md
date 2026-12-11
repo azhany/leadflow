@@ -2,7 +2,7 @@
 id: STORY-027
 epic: EPIC-07
 sprint: SPRINT-05
-status: BACKLOG
+status: DONE
 priority: MUST
 story_points: 5
 assignee: unassigned
@@ -14,7 +14,7 @@ assignee: unassigned
 **Sprint:** [SPRINT-05](../sprints/SPRINT-05.md)  
 **Priority:** `MUST`  
 **Estimate:** 5 Fibonacci points  
-**Status:** `BACKLOG`
+**Status:** `DONE`
 
 ## User story
 
@@ -22,8 +22,8 @@ As the business owner, I want ingress and internal actions protected against for
 
 ## Context and constraints
 
-- Follow the canonical [`TECHNICAL_SPEC.md`](../../TECHNICAL_SPEC.md), [`ARCHITECTURE.md`](../../ARCHITECTURE.md) and repository [`AGENTS.md`](../../../AGENTS.md).
-- Read the skill(s) relevant to the affected component from [`docs/AGENT_SKILLS.md`](../../AGENT_SKILLS.md) before implementation.
+- Follow the canonical [`TECHNICAL_SPEC.md`](../TECHNICAL_SPEC.md), [`ARCHITECTURE.md`](../ARCHITECTURE.md) and repository [`AGENTS.md`](../../AGENTS.md).
+- Read the skill(s) relevant to the affected component from [`docs/AGENT_SKILLS.md`](../AGENT_SKILLS.md) before implementation.
 - Security findings must be triaged; do not suppress scanner failures without recording rationale and remediation.
 
 ## Dependencies
@@ -66,7 +66,7 @@ As the business owner, I want ingress and internal actions protected against for
 
 - `ING-009 through ING-012, ING-015, ING-016, ROUTE-017, ROUTE-018, SEC-001 through SEC-019.`
 
-Refer to [`../../../TESTING.md`](../../../TESTING.md) for the detailed test specification. Add executable tests in the owning component; this list is not a substitute for test implementation.
+Refer to [`../../../TESTING.md`](../../TESTING.md) for the detailed test specification. Add executable tests in the owning component; this list is not a substitute for test implementation.
 
 ## Definition of Done
 
@@ -79,12 +79,13 @@ Refer to [`../../../TESTING.md`](../../../TESTING.md) for the detailed test spec
 
 ## Implementation notes / decisions
 
-Record important discoveries, deviations or unresolved questions here. Do not silently change an architecture boundary; use the decision log.
+Hardened webhook (content-type, size, HMAC, configurable replay window, named rate limit, redacted rejection audit), internal API (bearer token + least-privilege `X-Service-Id`, audited rejects), sales API (session/CSRF/role), prompt-injection regression fixtures/tests (PHP/Go/Python), log/trace redaction, security headers, Vue CSP/escaping, Gitleaks/dependency/govulncheck/Trivy blocking CI jobs, pinned actions and non-root multi-stage images. See DEC-BL-014.
+
+Evidence: `SecurityHardeningTest`, `RoutingPolicyTest` ROUTE-017/018, Go `security_test.go`, `LogRedactorTest`; CI `security-scan` and `container-scan` jobs.
 
 ## Completion evidence
 
-- Pull request / commit:
-- Test commands and results:
-- Demo / screenshot / trace / evaluation evidence:
-- Reviewer:
-- Completed on:
+- Commands: `php artisan test`; `go test -race ./...`; `composer audit`; `npm audit --package-lock-only --omit=dev`; `govulncheck ./...`; Gitleaks/Trivy in CI.
+- Note: the CI scan jobs are defined and locally equivalent checks pass; GitHub-hosted run evidence is pending push.
+- Reviewer: pending (self-verified; PR review outstanding)
+- Completed on: 2026-12-12

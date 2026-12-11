@@ -6,6 +6,7 @@
 /runtime-secrets/
 /vendor/
 /node_modules/
+**/node_modules/
 /.phpunit.cache/
 /storage/logs/*
 /storage/framework/cache/*
@@ -33,3 +34,5 @@ artifacts/test-reports/*
 .DS_Store
 .idea/
 .vscode/
+*.tsbuildinfo
+apps/backend/lead_agent

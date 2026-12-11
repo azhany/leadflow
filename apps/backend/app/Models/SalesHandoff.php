@@ -15,6 +15,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $summary
  * @property string $suggested_next_action
  * @property string $status
+ * @property int|null $claimed_by_user_id
+ * @property-read Conversation|null $conversation
+ * @property-read User|null $claimedBy
  */
 class SalesHandoff extends Model
 {
@@ -28,16 +31,28 @@ class SalesHandoff extends Model
         'summary',
         'suggested_next_action',
         'status',
+        'claimed_by_user_id',
+        'claimed_at',
+        'closed_at',
         'metadata',
     ];
 
     protected function casts(): array
     {
-        return ['metadata' => 'array'];
+        return [
+            'metadata' => 'array',
+            'claimed_at' => 'datetime',
+            'closed_at' => 'datetime',
+        ];
     }
 
     public function conversation(): BelongsTo
     {
         return $this->belongsTo(Conversation::class);
+    }
+
+    public function claimedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'claimed_by_user_id');
     }
 }

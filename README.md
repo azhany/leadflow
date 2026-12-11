@@ -58,6 +58,9 @@ The stack is deliberately polyglot but not three production services for every c
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — logical architecture, component boundaries and sequence diagrams.
 - [`docs/SECURITY.md`](docs/SECURITY.md) — threat model, secrets, access control and data handling.
 - [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) — CI/CD, staging, deployment scripts, blue/green extension and rollback.
+- [`docs/OBSERVABILITY.md`](docs/OBSERVABILITY.md) — correlation model, metrics catalogue, alerts and runbook.
+- [`docs/demo/DEMO.md`](docs/demo/DEMO.md) — five-minute repeatable demonstration and honest limitations.
+- [`docs/demo/EVIDENCE.md`](docs/demo/EVIDENCE.md) — evidence index for local/staging verification.
 - [`docs/EVALUATION.md`](docs/EVALUATION.md) — golden dataset, metrics, experiments and reporting.
 - [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md) — incremental delivery order and definition of done.
 - [`docs/AGENT_SKILLS.md`](docs/AGENT_SKILLS.md) — local skills and recommended upstream skills to install.
@@ -79,19 +82,35 @@ artifacts/       Sanitised test and evaluation evidence
 
 ## Local setup (quickstart)
 
-Prerequisites: Docker with Compose v2, PHP >= 8.2 with Composer, Go >= 1.22, Node >= 18, Python >= 3.11.
+Prerequisites: Docker with Compose v2, PHP >= 8.4.1 with Composer, Go >= 1.22, Node >= 18, Python >= 3.11.
 
 ```sh
 scripts/gen-local-secrets.sh   # one-time: throwaway local secrets into runtime-secrets/, .env, apps/backend/.env
-docker compose up -d           # postgres + rabbitmq (add --profile app after apps are scaffolded)
+docker compose up -d           # postgres + rabbitmq (add --profile app for backend/worker/frontend)
 docker compose exec postgres psql -U lead_agent_admin lead_agent   # DB shell; Postgres is also on 127.0.0.1:5432 for host-run artisan
-make seed                      # import the synthetic FAQ fixture
-make reset-db                  # drop schema, migrate, re-import (destructive)
+make seed                      # import the synthetic FAQ + sales user + demo handoff
+make reset-db                  # drop schema, migrate, re-seed (destructive)
 make test                      # backend, worker and evaluation tests
 make eval-validate             # validate the labelled routing dataset
+make smoke                     # synthetic FAQ/handoff/duplicate smoke test against the stack
 ```
 
-Local development and staging use Docker Compose; secrets are file-mounted per service (see `docs/SECURITY.md`). Never put real credentials in this repository.
+Full application stack:
+
+```sh
+docker compose --profile app up -d --build
+docker compose exec -T backend php artisan migrate --force
+docker compose exec -T backend php artisan db:seed --force
+# inbox: http://127.0.0.1:5173 (sales@leadflow.test; synthetic demo password)
+```
+
+Local development and staging use Docker Compose; secrets are file-mounted per service (see `docs/SECURITY.md`). Never put real credentials in this repository. The demonstration script and honest limitations are in [`docs/demo/DEMO.md`](docs/demo/DEMO.md); operational metrics/alerts are in [`docs/OBSERVABILITY.md`](docs/OBSERVABILITY.md).
+
+## Implementation status (2026-12-12)
+
+Sprints 00–04 are implemented and locally verified. Sprint 5 adds the authenticated Vue sales inbox, structured/redacted logs + trace propagation + Prometheus metrics, and blocking security/dependency/container scans. Sprint 6 adds immutable-image staging workflow + dry-run mode, the synthetic `leadflow:smoke` command, deploy/migrate/rollback scripts, an optional blue/green switch helper, and the demo/evidence pack.
+
+Honest gaps: live OpenRouter calls, Infisical provisioning, a registered staging host/registry, blue/green rehearsal and pgvector (STORY-021) are not exercised in this environment. Those paths are opt-in and explicitly labelled; fixture/deterministic mode is the default. See `docs/demo/EVIDENCE.md`.
 
 ## 5. Key architecture rules
 

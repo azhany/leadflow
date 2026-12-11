@@ -2,7 +2,7 @@
 id: STORY-030
 epic: EPIC-08
 sprint: SPRINT-06
-status: BACKLOG
+status: DONE
 priority: MUST
 story_points: 3
 assignee: unassigned
@@ -14,7 +14,7 @@ assignee: unassigned
 **Sprint:** [SPRINT-06](../sprints/SPRINT-06.md)  
 **Priority:** `MUST`  
 **Estimate:** 3 Fibonacci points  
-**Status:** `BACKLOG`
+**Status:** `DONE`
 
 ## User story
 
@@ -22,8 +22,8 @@ As the candidate, I want a repeatable demonstration and concise technical walkth
 
 ## Context and constraints
 
-- Follow the canonical [`TECHNICAL_SPEC.md`](../../TECHNICAL_SPEC.md), [`ARCHITECTURE.md`](../../ARCHITECTURE.md) and repository [`AGENTS.md`](../../../AGENTS.md).
-- Read the skill(s) relevant to the affected component from [`docs/AGENT_SKILLS.md`](../../AGENT_SKILLS.md) before implementation.
+- Follow the canonical [`TECHNICAL_SPEC.md`](../TECHNICAL_SPEC.md), [`ARCHITECTURE.md`](../ARCHITECTURE.md) and repository [`AGENTS.md`](../../AGENTS.md).
+- Read the skill(s) relevant to the affected component from [`docs/AGENT_SKILLS.md`](../AGENT_SKILLS.md) before implementation.
 - Clearly label synthetic conversations and benchmark numbers. Never imply that fixture-mode outputs are live provider measurements.
 
 ## Dependencies
@@ -68,7 +68,7 @@ As the candidate, I want a repeatable demonstration and concise technical walkth
 
 - `E2E-001 through E2E-010; assessment acceptance checklist in README.`
 
-Refer to [`../../../TESTING.md`](../../../TESTING.md) for the detailed test specification. Add executable tests in the owning component; this list is not a substitute for test implementation.
+Refer to [`../../../TESTING.md`](../../TESTING.md) for the detailed test specification. Add executable tests in the owning component; this list is not a substitute for test implementation.
 
 ## Definition of Done
 
@@ -81,12 +81,13 @@ Refer to [`../../../TESTING.md`](../../../TESTING.md) for the detailed test spec
 
 ## Implementation notes / decisions
 
-Record important discoveries, deviations or unresolved questions here. Do not silently change an architecture boundary; use the decision log.
+Added `docs/demo/DEMO.md` (reset/seed, scripted five-minute FAQ → booking handoff → duplicate replay → fake-provider failure → sales-owned silence), `docs/demo/EVIDENCE.md` (evidence index and honest gaps), deterministic demo provider mode (`DECISION_PROVIDER=fake_failure`, no network), pre-seeded demo dataset, Makefile demo/smoke/reset targets, and README status/limitations. Live-vs-fixture mode is labelled; no fixture metrics are presented as live results.
+
+Evidence: local backend/worker/frontend checks; demo instructions; evaluation reports under `artifacts/test-reports/evaluation/`; CI/rollback evidence pending push/staging as labelled.
 
 ## Completion evidence
 
-- Pull request / commit:
-- Test commands and results:
-- Demo / screenshot / trace / evaluation evidence:
-- Reviewer:
-- Completed on:
+- Commands: `make seed`, `make smoke`, `docs/demo/DEMO.md`.
+- Known limitations: listed in `docs/demo/DEMO.md` §5 and `docs/demo/EVIDENCE.md`.
+- Reviewer: pending (self-verified; PR review outstanding)
+- Completed on: 2026-12-12

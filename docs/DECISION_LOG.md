@@ -95,3 +95,46 @@ Use this file when a product, architecture, scope or sequencing decision changes
 - **Context:** STORY-021 is `COULD` (stretch). The Sprint 4 plan explicitly allows skipping it ("Skip if benchmark shows no gain — full-text is the guaranteed baseline"), and DEC-BL-003 already frames embeddings as optional. Practically: the CI and Compose PostgreSQL images do not ship the pgvector extension, Docker daemon access is unavailable in the current environment to verify a modified image locally, and the approved FAQ corpus is five entries — too small for semantic retrieval to demonstrate a measurable gain over the calibrated full-text baseline (retrieval benchmark: R@3 = 1.0).
 - **Decision:** Defer STORY-021 with the FTS baseline as the production retrieval path. The hybrid machinery (DEC-BL-009) leaves a clean insertion point: a vector retriever implementing the evidence-scale contract activates `mode=hybrid` fusion when `FAQ_VECTOR_ENABLED` and a pgvector-capable image are available. If a future corpus/benchmark shows gain, implement with: dimension-matched `baai/bge-m3` (1024), `faq_embeddings` table with `embedding_model_id`/`faq_version`/`embedded_at`, unique (faq_id, version, model), never mixing models/dimensions, re-embed command on model change.
 - **Consequences:** Sprint 4 exit criterion "optional vector retrieval stores model/version/dimension metadata" is carried over with this reason; all MUST/SHOULD Sprint 4 outcomes (STORY-020, 022, 023) are delivered. No retrieval claim beyond full-text is made anywhere in docs or reports.
+
+### DEC-BL-011 — Sales inbox uses Laravel session auth + CSRF, handoff claim metadata, version-checked actions
+
+- **Status:** Accepted
+- **Date:** 2026-12-12
+- **Context:** STORY-024 requires a Vue 3/TS inbox with authenticated sales access, optimistic concurrency and audit. The project does not use Sanctum; adding a token stack would expand scope. A separate frontend origin would complicate cookies/CSRF.
+- **Decision:**
+  1. Serve the SPA same-origin in production through nginx, and proxy via Vite in development, so the standard Laravel `web` session cookie applies. `GET /sales/api/session` returns the CSRF token; mutating calls send `X-CSRF-TOKEN`.
+  2. Authorisation is a `sales.auth` middleware reading the authenticated user role (`sales`/`admin`) and returning 401/403 JSON without conversation content; failures are audited.
+  3. Claim state lives on `sales_handoffs` (`claimed_by_user_id`, `claimed_at`, `closed_at`); claim increments `conversations.version` and audits, close uses the existing `SALES_OWNED→CLOSED` transition. Every action requires `expected_conversation_version` and returns 409 on stale/conflicting state.
+  4. The demo user and password are synthetic and seeded separately (`SalesUserSeeder`); staging must override them.
+- **Consequences:** No new auth dependency; the UI remains a thin same-origin SPA. The frontend never holds server secrets. Claim/replay/concurrent-state behaviour is covered by `SalesInboxTest`.
+
+### DEC-BL-012 — Lightweight trace correlation + Prometheus text instead of embedding a full OTel stack
+
+- **Status:** Accepted
+- **Date:** 2026-12-12
+- **Context:** STORY-025 asks for OTel propagation and metrics without breaking the workflow. Shipping the OTel SDK/collector in every container adds operational weight to a single-host case study and risks telemetry failures affecting requests.
+- **Decision:**
+  1. Generate/propagate a W3C-compatible `traceparent` and stable `trace_id/event_id/conversation_id` through webhook → outbox → AMQP headers → worker → internal API. Laravel also accepts inbound `traceparent`/`X-Trace-Id`.
+  2. Emit JSON logs with redaction on both sides and expose Prometheus text from Laravel (DB-derived) and the worker (in-process counters). Telemetry is best-effort; no exporter call is in the business transaction.
+  3. Document the scrape/alert/runbook in `docs/OBSERVABILITY.md` and leave an OTel collector as an optional deployment extension.
+- **Consequences:** The case-study correlation requirement is demonstrable without extra infrastructure; no claim of full distributed tracing UI is made. The stable fields can be mapped to OTel spans later.
+
+### DEC-BL-013 — Staging deployment is environment-gated with a dry-run default until a host/registry exists
+
+- **Status:** Accepted
+- **Date:** 2026-12-12
+- **Context:** STORY-028 requires immutable images, staging deployment, smoke tests and rollback. No staging host, registry or Infisical identity is available in the current environment; inventing a live URL would be dishonest.
+- **Decision:**
+  1. Deliver pinned-SHA GHCR builds, `compose.staging.yaml`, and deploy/migrate/smoke/rollback scripts. Deployment runs only when `vars.STAGING_ENABLED == 'true'` and the `staging` GitHub Environment approves; otherwise images are built and a notice is emitted.
+  2. Manual workflow runs support a true dry-run plan. `scripts/deploy-staging.sh --dry-run` prints the exact steps without Docker/secret access.
+  3. Smoke runs inside the backend container (`php artisan leadflow:smoke`) so it can verify committed state without exposing internal credentials to the host; it uses synthetic data and cleans up.
+  4. Rollback is image-tag only and never reverses destructive migrations; the previous tag is recorded before every deploy.
+- **Consequences:** The mandatory delivery path is reviewable and locally verifiable, but staging/rollback drill evidence remains pending until the target is provisioned. This is labelled in README/EVIDENCE rather than claimed.
+
+### DEC-BL-014 — Security scans are blocking; synthetic sentinel allowlist is narrow
+
+- **Status:** Accepted
+- **Date:** 2026-12-12
+- **Context:** STORY-027 requires secret/dependency/container scanning; test fixtures deliberately contain obvious fake tokens, and existing docs contain placeholders. A broad allowlist could hide a real credential.
+- **Decision:** CI runs Gitleaks (blocking), `composer audit`, `npm audit --omit=dev`, `govulncheck` and Trivy HIGH/CRITICAL scans. `.gitleaks.toml` allowlists only test/fixture paths and unmistakable sentinel values (`*-not-a-real-secret`, `REPLACE_WITH_*`); docs/README matches are included to avoid false positives on placeholder examples. No suppression is added for an actual-format credential.
+- **Consequences:** A real secret in application code, compose, scripts or CI remains detectable. Any future exception needs a documented, time-bounded risk acceptance, not a silent allowlist entry.

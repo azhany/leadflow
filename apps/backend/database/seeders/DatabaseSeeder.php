@@ -2,24 +2,27 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
+use App\Models\FaqEntry;
+use App\Services\FaqFixtureImporter;
 use Illuminate\Database\Seeder;
+use Throwable;
 
 class DatabaseSeeder extends Seeder
 {
-    use WithoutModelEvents;
-
-    /**
-     * Seed the application's database.
-     */
     public function run(): void
     {
-        // User::factory(10)->create();
+        $this->call(SalesUserSeeder::class);
 
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
+        try {
+            app(FaqFixtureImporter::class)->import(base_path('../../testdata/faq-fixture.json'));
+        } catch (Throwable $e) {
+            // FAQ fixture is optional in packaged images; seed it explicitly
+            // with `php artisan faq:import` when it is available.
+            $this->command->warn('FAQ fixture not imported: '.$e->getMessage());
+        }
+
+        if (FaqEntry::query()->exists()) {
+            $this->call(DemoDataSeeder::class);
+        }
     }
 }

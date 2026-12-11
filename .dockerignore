@@ -1,0 +1,16 @@
+.git
+.gitignore
+.env
+.env.*
+runtime-secrets
+.venv
+venv
+node_modules
+**/node_modules
+apps/backend/vendor
+apps/backend/.env
+apps/backend/database/database.sqlite
+apps/frontend/dist
+artifacts
+__pycache__
+.pytest_cache

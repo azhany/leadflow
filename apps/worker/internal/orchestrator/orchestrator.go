@@ -12,10 +12,12 @@ import (
 
 	"leadflow/worker/internal/consumer"
 	"leadflow/worker/internal/laravel"
+	"leadflow/worker/internal/metrics"
 	"leadflow/worker/internal/policy"
 	"leadflow/worker/internal/providers/chat"
 	"leadflow/worker/internal/providers/decisions"
 	"leadflow/worker/internal/summary"
+	"leadflow/worker/internal/telemetry"
 )
 
 const schemaInbound = "lead-inbound/v1"
@@ -53,6 +55,8 @@ type Options struct {
 	RetrievalMode string
 	// SearchLimit bounds FAQ candidates per search (1-10).
 	SearchLimit int
+	// Metrics is optional; a nil registry silently disables telemetry.
+	Metrics *metrics.Registry
 }
 
 type Orchestrator struct {
@@ -64,6 +68,7 @@ type Orchestrator struct {
 	provider      string
 	retrievalMode string
 	searchLimit   int
+	metrics       *metrics.Registry
 }
 
 // New wires the orchestrator from explicit options.
@@ -86,6 +91,7 @@ func New(client *laravel.Client, log Logger, opts Options) *Orchestrator {
 		provider:      opts.DecisionProvider,
 		retrievalMode: opts.RetrievalMode,
 		searchLimit:   opts.SearchLimit,
+		metrics:       opts.Metrics,
 	}
 }
 
@@ -95,6 +101,15 @@ func (o *Orchestrator) Handle(ctx context.Context, d consumer.Delivery) error {
 	if err != nil {
 		return consumer.PermanentError{Reason: "invalid_envelope: " + err.Error()}
 	}
+
+	traceID := env.TraceID
+	if traceID == "" {
+		traceID = headerTraceID(d.Headers)
+	}
+	if traceID == "" {
+		traceID = telemetry.NewTraceID()
+	}
+	ctx = telemetry.WithTraceID(ctx, traceID)
 
 	eventID := env.Data.ProviderEventID
 	if eventID == "" {
@@ -112,7 +127,7 @@ func (o *Orchestrator) Handle(ctx context.Context, d consumer.Delivery) error {
 
 	conversationID := ctxReq.Conversation.ID
 	log := func(msg string, kv ...any) {
-		base := []any{"trace_id", env.TraceID, "event_id", eventID, "conversation_id", conversationID, "attempts", d.Attempts}
+		base := []any{"trace_id", traceID, "event_id", eventID, "conversation_id", conversationID, "attempts", d.Attempts}
 		o.log.Info(msg, append(base, kv...)...)
 	}
 
@@ -247,13 +262,19 @@ func (o *Orchestrator) Handle(ctx context.Context, d consumer.Delivery) error {
 
 	switch res.Result {
 	case "committed", "already_completed", "ignored_sales_owned":
+		o.metrics.Inc("leadflow_worker_actions_total", map[string]string{"result": res.Result})
+		if proposal.Action == laravel.ActionCreateHandoff {
+			o.metrics.Inc("leadflow_worker_handoffs_total", map[string]string{"reason": proposal.Reason})
+		}
 		log("action committed", "result", res.Result, "action", res.Action)
 		return nil
 	case "stale_version":
+		o.metrics.Inc("leadflow_worker_actions_total", map[string]string{"result": "stale_version"})
 		// Stale work must not be retried; the authoritative owner moved on.
 		log("stale version rejected by control plane; acking without effect", "result", res.Result)
 		return nil
 	default:
+		o.metrics.Inc("leadflow_worker_actions_total", map[string]string{"result": "unexpected"})
 		return consumer.RetryableError{Reason: "action_commit_unexpected_result: " + res.Result}
 	}
 }
@@ -271,6 +292,14 @@ func (o *Orchestrator) decide(ctx context.Context, ctxReq *laravel.Context, late
 		}
 	}
 
+	if o.provider == "fake_failure" {
+		// Deterministic demo/test mode (E2E-006): never calls a provider, always
+		// fails closed to a sales handoff with a deterministic summary.
+		meta := deterministicMeta(policy.ModelPolicyVersion)
+		meta.Answers = map[string]any{"decision_failure_kind": "fake_provider_failure"}
+		return policy.Outcome{Outcome: policy.OutcomeSalesHandoff, Reason: "ai_provider_failure", PolicyVersion: policy.ModelPolicyVersion}, meta
+	}
+
 	if o.provider != "openrouter" || o.decisions == nil {
 		outcome := policy.Route(latest, faqs)
 		return outcome, deterministicMeta(outcome.PolicyVersion)
@@ -285,6 +314,7 @@ func (o *Orchestrator) decide(ctx context.Context, ctxReq *laravel.Context, late
 	d, err := o.decisions.Decide(ctx, state)
 	if err != nil {
 		kind := decisions.FailureKind(err)
+		o.metrics.Inc("leadflow_worker_provider_failures_total", map[string]string{"kind": kind})
 		if kind == "unauthorized" || kind == "circuit_open" {
 			o.log.Error("decision provider unavailable; configuration or provider alert", "kind", kind, "error", err)
 		} else {
@@ -386,6 +416,15 @@ func latestInboundBody(history []laravel.HistoryEntry) string {
 		}
 	}
 	return ""
+}
+
+func headerTraceID(headers map[string]any) string {
+	if headers == nil {
+		return ""
+	}
+	direct, _ := headers["trace_id"].(string)
+	traceparent, _ := headers["traceparent"].(string)
+	return telemetry.TraceIDFromHeader(traceparent, direct)
 }
 
 func handoffReason(reason string) string {

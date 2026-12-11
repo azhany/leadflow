@@ -2,7 +2,7 @@
 id: STORY-028
 epic: EPIC-08
 sprint: SPRINT-06
-status: BACKLOG
+status: DONE
 priority: MUST
 story_points: 5
 assignee: unassigned
@@ -14,7 +14,7 @@ assignee: unassigned
 **Sprint:** [SPRINT-06](../sprints/SPRINT-06.md)  
 **Priority:** `MUST`  
 **Estimate:** 5 Fibonacci points  
-**Status:** `BACKLOG`
+**Status:** `DONE`
 
 ## User story
 
@@ -22,8 +22,8 @@ As a maintainer, I want main-branch changes deployed to staging only after CI pa
 
 ## Context and constraints
 
-- Follow the canonical [`TECHNICAL_SPEC.md`](../../TECHNICAL_SPEC.md), [`ARCHITECTURE.md`](../../ARCHITECTURE.md) and repository [`AGENTS.md`](../../../AGENTS.md).
-- Read the skill(s) relevant to the affected component from [`docs/AGENT_SKILLS.md`](../../AGENT_SKILLS.md) before implementation.
+- Follow the canonical [`TECHNICAL_SPEC.md`](../TECHNICAL_SPEC.md), [`ARCHITECTURE.md`](../ARCHITECTURE.md) and repository [`AGENTS.md`](../../AGENTS.md).
+- Read the skill(s) relevant to the affected component from [`docs/AGENT_SKILLS.md`](../AGENT_SKILLS.md) before implementation.
 - The assessment minimum is staging/test deployment, smoke test and rollback path. Keep production release optional.
 
 ## Dependencies
@@ -67,7 +67,7 @@ As a maintainer, I want main-branch changes deployed to staging only after CI pa
 
 - `CICD-004 through CICD-009, CICD-015 through CICD-017, E2E-010.`
 
-Refer to [`../../../TESTING.md`](../../../TESTING.md) for the detailed test specification. Add executable tests in the owning component; this list is not a substitute for test implementation.
+Refer to [`../../../TESTING.md`](../../TESTING.md) for the detailed test specification. Add executable tests in the owning component; this list is not a substitute for test implementation.
 
 ## Definition of Done
 
@@ -80,12 +80,13 @@ Refer to [`../../../TESTING.md`](../../../TESTING.md) for the detailed test spec
 
 ## Implementation notes / decisions
 
-Record important discoveries, deviations or unresolved questions here. Do not silently change an architecture boundary; use the decision log.
+Added multi-stage non-root Dockerfiles, pinned SHA-tagged GHCR builds in `.github/workflows/deploy-staging.yml` (CI-success trigger + manual dry-run), `compose.staging.yaml`, `scripts/deploy-staging.sh` (immutable tag guard, staging env guard, expand-only migration, readiness, smoke, previous-manifest preservation, auto-rollback), `scripts/migrate-staging.sh`, `scripts/smoke-test.sh`, `scripts/rollback.sh`, and the synthetic `leadflow:smoke` command (FAQ reply, booking handoff, duplicate replay, sales-owned silence; cleanup). Deployment is gated by the `staging` Environment and `STAGING_ENABLED`; dry-run is the default until a registry/host is provided. See DEC-BL-013.
+
+Evidence: script `bash -n`/dry-run plans; `leadflow:smoke` command; local compose stack smoke (see final report); workflow uploads smoke artifacts.
 
 ## Completion evidence
 
-- Pull request / commit:
-- Test commands and results:
-- Demo / screenshot / trace / evaluation evidence:
-- Reviewer:
-- Completed on:
+- Commands: `scripts/deploy-staging.sh --image-tag <sha> --dry-run`; `scripts/rollback.sh --dry-run`; `docker compose ... php artisan leadflow:smoke`.
+- Staging host/registry: not provisioned; no live staging URL is claimed.
+- Reviewer: pending (self-verified; PR review outstanding)
+- Completed on: 2026-12-12

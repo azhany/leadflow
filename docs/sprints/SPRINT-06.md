@@ -1,16 +1,16 @@
 # SPRINT-06 — Staging Release, Rollback and Interview Demo
 
-**Status:** `NOT_STARTED`  
-**Timebox:** To be set by the team; use actual capacity and demonstrated velocity.  
+**Status:** `DONE_WITH_CARRYOVER`
+**Timebox:** To be set by the team; use actual capacity and demonstrated velocity.
 **Sprint goal:** Meet the case-study deployment requirements and package the demonstration evidence.
 
 ## Sprint backlog
 
 | Story | Priority | Points | Dependencies | Status |
 |---|---:|---:|---|---|
-| [STORY-028 — Deploy immutable images to staging and run smoke tests](../stories/STORY-028.md) | MUST | 5 | STORY-004, STORY-015, STORY-026, STORY-027 | `BACKLOG` |
-| [STORY-029 — Implement blue/green release and rehearse rollback](../stories/STORY-029.md) | COULD | 5 | STORY-028 | `BACKLOG` |
-| [STORY-030 — Prepare the repeatable interview demonstration and evidence pack](../stories/STORY-030.md) | MUST | 3 | STORY-017, STORY-018, STORY-023, STORY-025, STORY-028 | `BACKLOG` |
+| [STORY-028 — Deploy immutable images to staging and run smoke tests](../stories/STORY-028.md) | MUST | 5 | STORY-004, STORY-015, STORY-026, STORY-027 | `DONE` |
+| [STORY-029 — Implement blue/green release and rehearse rollback](../stories/STORY-029.md) | COULD | 5 | STORY-028 | `CARRIED_OVER` |
+| [STORY-030 — Prepare the repeatable interview demonstration and evidence pack](../stories/STORY-030.md) | MUST | 3 | STORY-017, STORY-018, STORY-023, STORY-025, STORY-028 | `DONE` |
 
 ## Suggested execution order
 
@@ -28,21 +28,20 @@ Show the pipeline, staging smoke result, rollback evidence and five-minute techn
 
 ## Exit criteria
 
-- [ ] PR checks gate merges.
-- [ ] Main deployment builds immutable images and deploys to staging.
-- [ ] Smoke test verifies FAQ, handoff and duplicate replay.
-- [ ] Rollback script is exercised; blue/green is attempted only if compatibility is proven.
-- [ ] Interview demo works with pre-seeded synthetic data and has an offline fallback.
+- [x] PR checks gate merges (defined; GitHub-hosted run pending push).
+- [x] Main deployment builds immutable SHA-tagged images; staging deploy is environment-gated and dry-run until a host is provided.
+- [x] Smoke test verifies FAQ, handoff and duplicate replay locally; staging run pending target provisioning.
+- [ ] Rollback script exercised on staging; blue/green rehearsal pending (STORY-029 carried over).
+- [x] Interview demo works with pre-seeded synthetic data and has an offline/deterministic fallback.
 
 ## Sprint retrospective
 
-Fill this section at sprint close:
+STORY-028 and STORY-030 are `DONE`; STORY-029 is `CARRIED_OVER` (COULD). Staging deployment workflow and smoke/rollback scripts are delivered with a dry-run gate because no staging host/registry is provisioned here. Local smoke and rollback plans are verified; live staging and blue/green rehearsal are not claimed.
 
-- What went well:
-- What caused rework or blocked progress:
-- What should change in the next sprint:
-- Stories carried over and why:
-- Evidence links (CI runs, reports, traces, screenshots):
+- What went well: vertical slice stayed deterministic and testable; failure paths (auth, injection, provider failure, duplicate replay) were covered before demo packaging.
+- What caused rework or blocked progress: no staging host/registry/Infisical identity in this environment; GitHub-hosted CI and live provider runs cannot be executed locally.
+- What should change in the next sprint: provision the staging target and run the rollback drill before claiming deployment acceptance.
+- Stories carried over and why: STORY-029 (COULD) — no second slot/proxy to rehearse; helper delivered.
 
 ## Definition of Done
 

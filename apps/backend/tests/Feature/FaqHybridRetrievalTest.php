@@ -11,8 +11,6 @@ use App\Services\Retrieval\HybridCandidateMerger;
 use App\Services\Retrieval\LexicalFaqRetriever;
 use Illuminate\Support\Facades\Config;
 
-const HYBRID_FIXTURE = '/home/azhany/www/leadflow/testdata/faq-fixture.json';
-
 /** A deterministic fake vector retriever for service-level tests. */
 class FakeVectorRetriever implements FaqRetriever
 {
@@ -49,7 +47,7 @@ function hybridCandidate(string $key, string $answer, float $score): FaqCandidat
 
 beforeEach(function () {
     Config::set('services.simulated_webhook.secret', 'test-webhook-secret-not-a-real-secret');
-    app(FaqFixtureImporter::class)->import(HYBRID_FIXTURE);
+    app(FaqFixtureImporter::class)->import(repo_path('testdata/faq-fixture.json'));
 });
 
 // STORY-022 AC-03: hybrid degrades to full-text with diagnostics when no
@@ -124,7 +122,7 @@ it('endpoint serves degraded hybrid and rejects vector-alone', function () {
 
     $event = InboundEvent::query()->first() ?? makeHybridEvent();
 
-    $headers = ['Authorization' => 'Bearer internal-test-token-not-secret', 'Accept' => 'application/json'];
+    $headers = ['Authorization' => 'Bearer internal-test-token-not-secret', 'X-Service-Id' => 'leadflow-worker', 'Accept' => 'application/json'];
 
     $this->withHeaders($headers)
         ->postJson('/api/internal/v1/faq/search', [
