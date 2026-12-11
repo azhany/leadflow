@@ -22,7 +22,7 @@ lint: ## Format and static-analysis checks (skip what is not installed)
 test: ## Run backend, worker and evaluation tests
 	@if [ -d apps/backend/vendor ]; then cd apps/backend && php artisan test; else echo "backend not scaffolded yet, skipping"; fi
 	@if [ -f apps/worker/go.mod ]; then cd apps/worker && go test -race ./...; else echo "worker not scaffolded yet, skipping"; fi
-	@if [ -d evaluation/tests ] && [ -z "$$(find evaluation/tests -name 'test_*.py' -print -quit)" ]; then echo "no python tests yet, skipping"; elif [ -d evaluation/tests ]; then python3 -m pytest evaluation/tests; else echo "evaluation not scaffolded yet, skipping"; fi
+	@if [ -d evaluation/tests ] && [ -z "$$(find evaluation/tests -name 'test_*.py' -print -quit)" ]; then echo "no python tests yet, skipping"; elif [ -d evaluation/tests ]; then $(PYTHON) -m pytest evaluation/tests; else echo "evaluation not scaffolded yet, skipping"; fi
 
 compose-up: ## Start the development stack (postgres, rabbitmq, backend, worker)
 	$(COMPOSE) up -d --build
