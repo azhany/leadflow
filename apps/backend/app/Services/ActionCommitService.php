@@ -139,7 +139,7 @@ class ActionCommitService
     private function commitProposalLocked(Conversation $locked, InboundEvent $lockedEvent, ActionProposal $proposal, int $latencyMs): ActionCommitResult
     {
         if ($proposal->action === ActionProposal::RECORD_IGNORED) {
-            $this->recordDecision($lockedEvent, 'ignored_sales_owned', $proposal->decisionReason, null, $proposal->score, $locked->version, $proposal->policyVersion, $latencyMs, $proposal->model, $proposal->provider);
+            $this->recordDecision($lockedEvent, 'ignored_sales_owned', $proposal->decisionReason, null, $proposal->score, $locked->version, $proposal->policyVersion, $latencyMs, $proposal->model, $proposal->provider, $proposal->decision);
             $this->markProcessed($lockedEvent);
 
             return new ActionCommitResult(ActionCommitResult::IGNORED_SALES_OWNED, null, null, null, $locked->version, null);
@@ -198,7 +198,7 @@ class ActionCommitService
         $locked->version = $locked->version + 1;
         $locked->save();
 
-        $this->recordDecision($event, 'AUTO_REPLY', $proposal->decisionReason ?? 'faq_match', $faq->faq_key, $proposal->score, $locked->version, $proposal->policyVersion, $latencyMs, $proposal->model, $proposal->provider);
+        $this->recordDecision($event, 'AUTO_REPLY', $proposal->decisionReason ?? 'faq_match', $faq->faq_key, $proposal->score, $locked->version, $proposal->policyVersion, $latencyMs, $proposal->model, $proposal->provider, $proposal->decision);
         $this->markProcessed($event);
 
         AuditEvent::record('bot', (string) $locked->getKey(), 'action.faq_reply', null, [
@@ -245,7 +245,7 @@ class ActionCommitService
 
         $locked = $this->transitions->applyToLocked($locked, ConversationStatus::SalesOwned, ConversationOwner::Sales, 'bot', $handoffReason);
 
-        $this->recordDecision($event, 'CREATE_HANDOFF', $proposal->decisionReason ?? strtolower($handoffReason), null, $proposal->score, $locked->version, $proposal->policyVersion, $latencyMs, $proposal->model, $proposal->provider);
+        $this->recordDecision($event, 'CREATE_HANDOFF', $proposal->decisionReason ?? strtolower($handoffReason), null, $proposal->score, $locked->version, $proposal->policyVersion, $latencyMs, $proposal->model, $proposal->provider, $proposal->decision);
         $this->markProcessed($event);
 
         AuditEvent::record('bot', (string) $locked->getKey(), 'action.handoff_created', null, [
@@ -317,13 +317,24 @@ class ActionCommitService
         $event->save();
     }
 
-    private function recordDecision(InboundEvent $event, string $outcome, ?string $reason, ?string $faqKey, float $score, int $observedVersion, ?string $policyVersion, int $latencyMs, ?string $model, ?string $provider): void
+    private function recordDecision(InboundEvent $event, string $outcome, ?string $reason, ?string $faqKey, float $score, int $observedVersion, ?string $policyVersion, int $latencyMs, ?string $model, ?string $provider, ?array $decision = null): void
     {
+        $decision = is_array($decision) ? $decision : [];
+        $usage = array_filter([
+            'input_tokens' => $decision['input_tokens'] ?? null,
+            'output_tokens' => $decision['output_tokens'] ?? null,
+            'cost' => $decision['cost'] ?? null,
+        ], fn ($v) => $v !== null);
+
         AgentDecision::create([
             'business_id' => $event->business_id,
             'inbound_event_id' => $event->getKey(),
-            'model' => $model ?? 'deterministic',
-            'provider' => $provider ?? 'none',
+            'model' => $decision['returned_model'] ?? ($model ?? 'deterministic'),
+            'requested_model' => $decision['requested_model'] ?? null,
+            'returned_model' => $decision['returned_model'] ?? null,
+            'request_id' => $decision['request_id'] ?? null,
+            'provider' => $decision['provider'] ?? ($provider ?? 'none'),
+            'schema_version' => $decision['schema_version'] ?? null,
             'policy_version' => $policyVersion ?? RoutingOutcome::POLICY_VERSION,
             'outcome' => $outcome,
             'reason' => $reason,
@@ -331,7 +342,9 @@ class ActionCommitService
             'score' => $score,
             'attempt' => 1,
             'observed_conversation_version' => $observedVersion,
-            'latency_ms' => $latencyMs,
+            'latency_ms' => $latencyMs > 0 ? $latencyMs : ($decision['latency_ms'] ?? null),
+            'answers' => $decision['answers'] ?? null,
+            'usage' => $usage === [] ? null : $usage,
         ]);
     }
 }

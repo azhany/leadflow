@@ -65,18 +65,32 @@ type FAQCandidates struct {
 	} `json:"candidates"`
 }
 
+type DecisionMeta struct {
+	RequestedModel string         `json:"requested_model,omitempty"`
+	ReturnedModel  string         `json:"returned_model,omitempty"`
+	Provider       string         `json:"provider,omitempty"`
+	RequestID      string         `json:"request_id,omitempty"`
+	SchemaVersion  string         `json:"schema_version,omitempty"`
+	LatencyMs      int64          `json:"latency_ms,omitempty"`
+	InputTokens    int            `json:"input_tokens,omitempty"`
+	OutputTokens   int            `json:"output_tokens,omitempty"`
+	Cost           float64        `json:"cost,omitempty"`
+	Answers        map[string]any `json:"answers,omitempty"`
+}
+
 type ActionProposal struct {
-	SourceEventID               string  `json:"source_event_id"`
-	ExpectedConversationVersion *int64  `json:"expected_conversation_version,omitempty"`
-	Action                      string  `json:"action"`
-	Reason                      string  `json:"reason,omitempty"`
-	FAQKey                      string  `json:"faq_key,omitempty"`
-	Summary                     string  `json:"summary,omitempty"`
-	SuggestedNextAction         string  `json:"suggested_next_action,omitempty"`
-	Model                       string  `json:"model,omitempty"`
-	Provider                    string  `json:"provider,omitempty"`
-	PolicyVersion               string  `json:"policy_version,omitempty"`
-	Score                       float64 `json:"score,omitempty"`
+	SourceEventID               string        `json:"source_event_id"`
+	ExpectedConversationVersion *int64        `json:"expected_conversation_version,omitempty"`
+	Action                      string        `json:"action"`
+	Reason                      string        `json:"reason,omitempty"`
+	FAQKey                      string        `json:"faq_key,omitempty"`
+	Summary                     string        `json:"summary,omitempty"`
+	SuggestedNextAction         string        `json:"suggested_next_action,omitempty"`
+	Model                       string        `json:"model,omitempty"`
+	Provider                    string        `json:"provider,omitempty"`
+	PolicyVersion               string        `json:"policy_version,omitempty"`
+	Score                       float64       `json:"score,omitempty"`
+	Decision                    *DecisionMeta `json:"decision,omitempty"`
 }
 
 type ActionResult struct {

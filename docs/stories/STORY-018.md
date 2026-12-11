@@ -2,7 +2,7 @@
 id: STORY-018
 epic: EPIC-04
 sprint: SPRINT-03
-status: BACKLOG
+status: DONE
 priority: SHOULD
 story_points: 3
 assignee: unassigned
@@ -35,27 +35,27 @@ As a sales representative, I want a concise model-generated summary and suggeste
 
 ### AC-01
 
-- [ ] Given a handoff-worthy conversation, when the summary provider succeeds, then the summary is concise, grounded in recorded messages and accompanied by a suggested next action.
+- [x] Given a handoff-worthy conversation, when the summary provider succeeds, then the summary is concise, grounded in recorded messages and accompanied by a suggested next action.
 
 ### AC-02
 
-- [ ] Given the model introduces a customer fact not present in the history, when summary validation runs, then the unsupported claim is rejected or the deterministic fallback is used.
+- [x] Given the model introduces a customer fact not present in the history, when summary validation runs, then the unsupported claim is rejected or the deterministic fallback is used.
 
 ### AC-03
 
-- [ ] Given the generative provider fails, times out or returns invalid structured output, when handoff commits, then a deterministic summary is still present.
+- [x] Given the generative provider fails, times out or returns invalid structured output, when handoff commits, then a deterministic summary is still present.
 
 ### AC-04
 
-- [ ] Given any summary is displayed, when sales opens the record, then the original conversation remains accessible and unmodified.
+- [x] Given any summary is displayed, when sales opens the record, then the original conversation remains accessible and unmodified.
 
 ## Implementation tasks
 
-- [ ] Implement OpenRouter Chat Completions client for summary-only use.
-- [ ] Version summary prompt and structured output schema.
-- [ ] Add deterministic summary fallback.
-- [ ] Record model/prompt/usage/latency metadata.
-- [ ] Redact unnecessary sensitive data before generation.
+- [x] Implement OpenRouter Chat Completions client for summary-only use.
+- [x] Version summary prompt and structured output schema.
+- [x] Add deterministic summary fallback.
+- [x] Record model/prompt/usage/latency metadata.
+- [x] Redact unnecessary sensitive data before generation.
 
 ## Test traceability
 
@@ -74,12 +74,17 @@ Refer to [`../../../TESTING.md`](../../../TESTING.md) for the detailed test spec
 
 ## Implementation notes / decisions
 
-Record important discoveries, deviations or unresolved questions here. Do not silently change an architecture boundary; use the decision log.
+- `internal/providers/chat/client.go`: pinned Chat Completions adapter (`summary-prompt/v1`, temperature 0, max_tokens 256, JSON response format). Failure classification: 401/403→unauthorized, 429→rate-limited, 5xx→provider-error, timeout→timeout (context + http.Client timer both detected).
+- `internal/summary`: `FallbackSummary` is deterministic and grounded (reflects only customer messages, never invents prices/confirmations); `UnsupportedClaim` rejects currency amounts, booking-confirmation language, and guarantee/discount commitments that don't appear verbatim in the history; `Generate` orchestrates model→fallback with observability metadata (source, model, prompt version, latency, tokens, cost) merged into the decision answers.
+- Anti-injection preamble in the prompt; customer text is untrusted data; phone/customer_ref never enters the prompt.
+- Model output rejected (claim validation) → fallback used and handoff still commits (AC-03, GEN-002/003/010).
+- OpenRouter chat model is pinned via `OPENROUTER_CHAT_MODEL` (placeholder in `.env.example`; pinned value decided during evaluation, per AGENTS.md).
+- Suggested next action from the model is never customer-facing commitment; it guides sales only.
 
 ## Completion evidence
 
-- Pull request / commit:
-- Test commands and results:
-- Demo / screenshot / trace / evaluation evidence:
-- Reviewer:
-- Completed on:
+- Pull request / commit: working tree (awaiting review).
+- Test commands and results: `go test -race ./...` — PASS (10 summary tests: fallback grounding, price/confirmation claim rejection, prompt hardening, provider error/invalid output/nil-provider fallbacks, model success path; 5 chat client tests: valid parse, malformed content, 401/403/429/5xx classification, timeout detection). `gofmt`/`go vet` clean.
+- Demo / screenshot / trace / evaluation evidence: n/a (no live key).
+- Reviewer: pending.
+- Completed on: 2026-12-11.

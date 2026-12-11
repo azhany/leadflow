@@ -41,6 +41,7 @@ class InternalActionsController extends Controller
             policyVersion: $data['policy_version'] ?? null,
             score: isset($data['score']) ? (float) $data['score'] : 0.0,
             decisionReason: $data['reason'] ?? null,
+            decision: isset($data['decision']) ? $data['decision'] : null,
         );
 
         $result = $service->commitProposal($event, $proposal);

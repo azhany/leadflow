@@ -1,7 +1,7 @@
 // Worker is the asynchronous agent runtime. It consumes lead.inbound events,
-// retrieves authoritative context from Laravel, decides via the deterministic
-// baseline (System One integration lands in Sprint 3) and submits an action
-// proposal. The broker is acknowledged only after Laravel durably commits.
+// retrieves authoritative context from Laravel, decides (System One model when
+// DECISION_PROVIDER=openrouter, deterministic baseline otherwise) and submits
+// an action proposal. The broker is acknowledged only after Laravel durably commits.
 package main
 
 import (
@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
@@ -19,6 +20,9 @@ import (
 	"leadflow/worker/internal/consumer"
 	"leadflow/worker/internal/laravel"
 	"leadflow/worker/internal/orchestrator"
+	"leadflow/worker/internal/policy"
+	"leadflow/worker/internal/providers/chat"
+	"leadflow/worker/internal/providers/decisions"
 	"leadflow/worker/internal/telemetry"
 )
 
@@ -37,7 +41,29 @@ func run() error {
 
 	log := telemetry.NewLogger(cfg.LogLevel)
 	httpClient := laravel.NewClient(cfg.Laravel.BaseURL, cfg.Laravel.ServiceToken, cfg.Laravel.Timeout)
-	flow := orchestrator.New(httpClient, log)
+
+	var decisionsClient *decisions.Client
+	if cfg.DecisionProvider == "openrouter" {
+		decisionsClient = decisions.NewClientWithOptions(cfg.OpenRouter.BaseURL, cfg.OpenRouter.APIKey, cfg.OpenRouter.DecisionsModel, cfg.OpenRouter.DecisionsTimeout, decisions.Options{
+			MaxRetries:       cfg.OpenRouter.MaxRetries,
+			BreakerThreshold: cfg.OpenRouter.BreakerThreshold,
+			BreakerCooldown:  cfg.OpenRouter.BreakerCooldown,
+		})
+	}
+	var chatClient *chat.Client
+	if model := cfg.OpenRouter.ChatModel; model != "" && !strings.Contains(model, "REPLACE") {
+		chatClient = chat.NewClient(cfg.OpenRouter.BaseURL, cfg.OpenRouter.APIKey, model, cfg.OpenRouter.GenerationTimeout)
+	}
+	flow := orchestrator.New(httpClient, log, orchestrator.Options{
+		DecisionProvider: cfg.DecisionProvider,
+		Decisions:        decisionsClient,
+		Chat:             chatClient,
+		Thresholds: policy.ModelThresholds{
+			IntentConfidence: cfg.Thresholds.IntentConfidence,
+			RequiresHuman:    cfg.Thresholds.RequiresHuman,
+		},
+	})
+	log.Info("decision provider configured", "provider", cfg.DecisionProvider, "model", cfg.OpenRouter.DecisionsModel, "summary_model_set", chatClient != nil)
 
 	consumerCfg := consumer.Config{
 		Host:            cfg.RabbitMQ.Host,

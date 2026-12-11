@@ -1,6 +1,7 @@
 // Package orchestrator runs the per-event workflow: fetch context, decide
-// (deterministic baseline for now), propose, commit, and surface the outcome.
-// It never writes business state directly — Laravel commits or rejects.
+// (System One model when configured, deterministic baseline otherwise),
+// propose, commit, and surface the outcome. It never writes business state
+// directly — Laravel commits or rejects.
 package orchestrator
 
 import (
@@ -8,11 +9,13 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"strings"
 
 	"leadflow/worker/internal/consumer"
 	"leadflow/worker/internal/laravel"
 	"leadflow/worker/internal/policy"
+	"leadflow/worker/internal/providers/chat"
+	"leadflow/worker/internal/providers/decisions"
+	"leadflow/worker/internal/summary"
 )
 
 const schemaInbound = "lead-inbound/v1"
@@ -38,13 +41,37 @@ type Logger interface {
 	Error(msg string, kv ...any)
 }
 
-type Orchestrator struct {
-	client *laravel.Client
-	log    Logger
+// Options carries the provider wiring. Any provider may be nil; the
+// orchestrator falls back to deterministic behavior accordingly.
+type Options struct {
+	DecisionProvider string
+	Decisions        *decisions.Client
+	Chat             *chat.Client
+	Thresholds       policy.ModelThresholds
 }
 
-func New(client *laravel.Client, log Logger) *Orchestrator {
-	return &Orchestrator{client: client, log: log}
+type Orchestrator struct {
+	client     *laravel.Client
+	log        Logger
+	chat       *chat.Client
+	decisions  *decisions.Client
+	thresholds policy.ModelThresholds
+	provider   string
+}
+
+// New wires the orchestrator from explicit options.
+func New(client *laravel.Client, log Logger, opts Options) *Orchestrator {
+	if opts.Thresholds.IntentConfidence == 0 && opts.Thresholds.RequiresHuman == 0 {
+		opts.Thresholds = policy.DefaultThresholds
+	}
+	return &Orchestrator{
+		client:     client,
+		log:        log,
+		chat:       opts.Chat,
+		decisions:  opts.Decisions,
+		thresholds: opts.Thresholds,
+		provider:   opts.DecisionProvider,
+	}
 }
 
 // Handle implements consumer.MessageHandler.
@@ -105,16 +132,17 @@ func (o *Orchestrator) Handle(ctx context.Context, d consumer.Delivery) error {
 		})
 	}
 
-	outcome := policy.Route(latest, faqs)
+	outcome, decisionMeta := o.decide(ctx, ctxReq, latest, faqs, d.Attempts)
 
 	version := ctxReq.Conversation.Version
 	proposal := laravel.ActionProposal{
 		SourceEventID:               eventID,
 		ExpectedConversationVersion: &version,
 		PolicyVersion:               outcome.PolicyVersion,
-		Model:                       "deterministic",
-		Provider:                    "none",
+		Model:                       decisionMeta.RequestedModel,
+		Provider:                    decisionMeta.Provider,
 		Score:                       outcome.Score,
+		Decision:                    decisionMeta,
 	}
 
 	if outcome.Outcome == policy.OutcomeAutoReply {
@@ -122,10 +150,30 @@ func (o *Orchestrator) Handle(ctx context.Context, d consumer.Delivery) error {
 		proposal.FAQKey = outcome.FAQKey
 		proposal.Reason = outcome.Reason
 	} else {
+		reason := handoffReason(outcome.Reason)
+		history := make([]summary.Message, 0, len(ctxReq.History))
+		for _, h := range ctxReq.History {
+			history = append(history, summary.Message{Direction: h.Direction, Body: h.Body})
+		}
+		var provider summary.Provider
+		if o.chat != nil {
+			provider = chatSummaryAdapter{c: o.chat}
+		}
+		summaryText, nextAction, summaryMeta := summary.Generate(ctx, provider, outcome.Reason, history)
 		proposal.Action = laravel.ActionCreateHandoff
-		proposal.Reason = handoffReason(outcome.Reason)
-		proposal.Summary = deterministicSummary(ctxReq.History)
-		proposal.SuggestedNextAction = suggestedNextAction(proposal.Reason)
+		proposal.Reason = reason
+		proposal.Summary = summaryText
+		proposal.SuggestedNextAction = nextAction
+		if proposal.Decision != nil {
+			if proposal.Decision.Answers == nil {
+				proposal.Decision.Answers = map[string]any{}
+			}
+			for k, v := range summaryMeta {
+				proposal.Decision.Answers[k] = v
+			}
+		}
+		delete(summaryMeta, "summary_reject_reason")
+		log("handoff summary generated", "source", summaryMeta["summary_source"])
 	}
 
 	res, err := o.client.CommitAction(ctx, conversationID, proposal)
@@ -147,6 +195,68 @@ func (o *Orchestrator) Handle(ctx context.Context, d consumer.Delivery) error {
 		return nil
 	default:
 		return consumer.RetryableError{Reason: "action_commit_unexpected_result: " + res.Result}
+	}
+}
+
+// decide selects the routing decision and the decision metadata to persist.
+// The model path fails closed to a sales handoff on any provider problem; the
+// deterministic baseline never calls a model.
+func (o *Orchestrator) decide(ctx context.Context, ctxReq *laravel.Context, latest string, faqs []policy.FAQCandidate, _ int) (policy.Outcome, *laravel.DecisionMeta) {
+	deterministicMeta := func(version string) *laravel.DecisionMeta {
+		return &laravel.DecisionMeta{
+			RequestedModel: "deterministic",
+			ReturnedModel:  "deterministic",
+			Provider:       "none",
+			SchemaVersion:  version,
+		}
+	}
+
+	if o.provider != "openrouter" || o.decisions == nil {
+		outcome := policy.Route(latest, faqs)
+		return outcome, deterministicMeta(outcome.PolicyVersion)
+	}
+
+	history := make([]string, 0, len(ctxReq.History))
+	for _, h := range ctxReq.History {
+		history = append(history, h.Direction+": "+h.Body)
+	}
+	state := policy.DecisionRequestState(latest, history, ctxReq.Conversation.Status, ctxReq.Conversation.Owner)
+
+	d, err := o.decisions.Decide(ctx, state)
+	if err != nil {
+		kind := decisions.FailureKind(err)
+		if kind == "unauthorized" || kind == "circuit_open" {
+			o.log.Error("decision provider unavailable; configuration or provider alert", "kind", kind, "error", err)
+		} else {
+			o.log.Warn("decision provider failed; failing closed to handoff", "kind", kind, "error", err)
+		}
+		meta := deterministicMeta(policy.ModelPolicyVersion)
+		meta.RequestedModel = o.decisions.Model()
+		meta.Answers = map[string]any{"decision_failure_kind": kind}
+		return policy.Outcome{Outcome: policy.OutcomeSalesHandoff, Reason: "ai_provider_failure", PolicyVersion: policy.ModelPolicyVersion}, meta
+	}
+
+	outcome := policy.DecideWithModel(latest, faqs, d, o.thresholds)
+	answers := map[string]any{}
+	for name, p := range d.IntentProbabilities {
+		answers["intent_prob_"+name] = p
+	}
+	answers["intent"] = d.Intent
+	answers["requires_human"] = d.RequiresHuman
+	if d.Urgency != 0 {
+		answers["urgency"] = d.Urgency
+	}
+	return outcome, &laravel.DecisionMeta{
+		RequestedModel: d.RequestedModel,
+		ReturnedModel:  d.ReturnedModel,
+		Provider:       d.Provider,
+		RequestID:      d.RequestID,
+		SchemaVersion:  d.SchemaVersion,
+		LatencyMs:      d.Latency.Milliseconds(),
+		InputTokens:    d.Usage.InputTokens,
+		OutputTokens:   d.Usage.OutputTokens,
+		Cost:           d.Usage.Cost,
+		Answers:        answers,
 	}
 }
 
@@ -172,6 +282,29 @@ func (o *Orchestrator) commitIgnored(ctx context.Context, conversationID, eventI
 	return nil
 }
 
+// chatSummaryAdapter adapts the OpenRouter chat client to the summary
+// Provider interface.
+type chatSummaryAdapter struct{ c *chat.Client }
+
+func (a chatSummaryAdapter) Complete(ctx context.Context, prompt string, maxTokens int) (summary.SummaryResult, error) {
+	res, err := a.c.Complete(ctx, prompt, maxTokens)
+	if err != nil {
+		return summary.SummaryResult{}, err
+	}
+	return summary.SummaryResult{
+		Summary:             res.Summary,
+		SuggestedNextAction: res.SuggestedNextAction,
+		PromptVersion:       res.PromptVersion,
+		RequestedModel:      res.RequestedModel,
+		ReturnedModel:       res.ReturnedModel,
+		Provider:            res.Provider,
+		LatencyMs:           res.Latency.Milliseconds(),
+		InputTokens:         res.InputTokens,
+		OutputTokens:        res.OutputTokens,
+		Cost:                res.Cost,
+	}, nil
+}
+
 func parseEnvelope(body []byte) (*envelope, error) {
 	var env envelope
 	if err := json.Unmarshal(body, &env); err != nil {
@@ -195,27 +328,6 @@ func latestInboundBody(history []laravel.HistoryEntry) string {
 	return ""
 }
 
-func deterministicSummary(history []laravel.HistoryEntry) string {
-	inbound := 0
-	latest := ""
-	for _, h := range history {
-		if h.Direction == "inbound" {
-			inbound++
-			latest = h.Body
-		}
-	}
-	latest = truncate(latest, 280)
-	return fmt.Sprintf("Customer sent %d message(s). Latest: %q.", inbound, latest)
-}
-
-func truncate(s string, max int) string {
-	rs := []rune(strings.TrimSpace(s))
-	if len(rs) <= max {
-		return string(rs)
-	}
-	return string(rs[:max-1]) + "…"
-}
-
 func handoffReason(reason string) string {
 	switch reason {
 	case "booking_request":
@@ -228,26 +340,9 @@ func handoffReason(reason string) string {
 		return "COMPLAINT"
 	case "unsupported_question":
 		return "UNSUPPORTED_QUESTION"
-	case "uncertain_intent":
-		return "UNCERTAIN_INTENT"
+	case "ai_provider_failure":
+		return "AI_PROVIDER_FAILURE"
 	default:
 		return "UNCERTAIN_INTENT"
-	}
-}
-
-func suggestedNextAction(reason string) string {
-	switch reason {
-	case "BOOKING_REQUEST":
-		return "Sales to confirm available slots."
-	case "CUSTOM_QUOTE":
-		return "Sales to prepare a custom quote."
-	case "HUMAN_REQUEST":
-		return "Sales to contact the customer directly."
-	case "COMPLAINT":
-		return "Sales to review the complaint and respond."
-	case "UNSUPPORTED_QUESTION":
-		return "Sales to answer the unsupported question."
-	default:
-		return "Sales to review and respond to the customer."
 	}
 }

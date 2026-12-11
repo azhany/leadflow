@@ -13,6 +13,8 @@ import (
 
 	"leadflow/worker/internal/consumer"
 	"leadflow/worker/internal/laravel"
+	"leadflow/worker/internal/policy"
+	"leadflow/worker/internal/providers/decisions"
 	"leadflow/worker/internal/telemetry"
 )
 
@@ -172,7 +174,7 @@ func testDelivery(eventID string) consumer.Delivery {
 func newOrchestrator(t *testing.T, srv *httptest.Server) *Orchestrator {
 	t.Helper()
 	client := laravel.NewClient(srv.URL, "test-token", 5_000_000_000) // 5s
-	return New(client, telemetry.NewLogger("error"))
+	return New(client, telemetry.NewLogger("error"), Options{DecisionProvider: "deterministic", Thresholds: policy.DefaultThresholds})
 }
 
 func TestFAQQueryCommitsReply(t *testing.T) {
@@ -313,5 +315,89 @@ func TestConcurrentHandlingBoundsCommits(t *testing.T) {
 	wg.Wait()
 	if fake.commitCallsCount() == 0 {
 		t.Fatal("expected commits to be attempted")
+	}
+}
+
+func bookingDecisionsServer(t *testing.T) *httptest.Server {
+	t.Helper()
+	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/api/alpha/decisions" {
+			http.Error(w, `{"error":"not found"}`, http.StatusNotFound)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		fmt.Fprint(w, `{
+			"id": "gen-dec-test-100",
+			"model": "typesafe/jev-1.14-20261014",
+			"provider": "TypeSafe",
+			"answers": {
+				"intent": {"type": "choice", "choice": "BOOKING_REQUEST", "probabilities": {"FAQ_QUERY": 0.02, "BOOKING_REQUEST": 0.94, "CUSTOM_QUOTE": 0.02, "HUMAN_REQUEST": 0.01, "COMPLAINT": 0.005, "OTHER": 0.005}, "confidence": 0.94},
+				"requires_human": {"type": "noul", "noul": 0.93, "confidence": 0.93},
+				"urgency": {"type": "score", "score": 1.2, "probabilities": {"0": 0.2, "1": 0.6, "2": 0.2}, "confidence": 0.6}
+			},
+			"usage": {"input_tokens": 190, "output_tokens": 0, "cost": 0.0000081}
+		}`)
+	}))
+}
+
+func failingDecisionsServer(t *testing.T) *httptest.Server {
+	t.Helper()
+	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Error(w, `{"error":"boom"}`, http.StatusInternalServerError)
+	}))
+}
+
+func TestModelPathBookingHandoff(t *testing.T) {
+	fake := newFakeLaravel(t)
+	lar := httptest.NewServer(fake.handler())
+	defer lar.Close()
+	dec := bookingDecisionsServer(t)
+	defer dec.Close()
+
+	client := laravel.NewClient(lar.URL, "test-token", 5_000_000_000)
+	decisionsClient := decisions.NewClient(dec.URL, "test-key", "typesafe/jev-1.14", 2_000_000_000)
+	o := New(client, telemetry.NewLogger("error"), Options{DecisionProvider: "openrouter", Decisions: decisionsClient, Thresholds: policy.DefaultThresholds})
+
+	if err := o.Handle(context.Background(), testDelivery("prov-model-1")); err != nil {
+		t.Fatalf("handle: %v", err)
+	}
+
+	prop := fake.proposalSnapshot()
+	if prop["action"] != "CREATE_HANDOFF" {
+		t.Fatalf("expected CREATE_HANDOFF, got %v", prop["action"])
+	}
+	if prop["reason"] != "BOOKING_REQUEST" {
+		t.Fatalf("expected BOOKING_REQUEST, got %v", prop["reason"])
+	}
+	dm, ok := prop["decision"].(map[string]any)
+	if !ok {
+		t.Fatalf("missing decision metadata in proposal: %v", prop)
+	}
+	if dm["returned_model"] != "typesafe/jev-1.14-20261014" || dm["request_id"] != "gen-dec-test-100" {
+		t.Fatalf("decision metadata wrong: %v", dm)
+	}
+	if dm["input_tokens"] == nil {
+		t.Fatalf("usage tokens missing: %v", dm)
+	}
+}
+
+func TestModelPathProviderFailureFallsClosed(t *testing.T) {
+	fake := newFakeLaravel(t)
+	lar := httptest.NewServer(fake.handler())
+	defer lar.Close()
+	dec := failingDecisionsServer(t)
+	defer dec.Close()
+
+	client := laravel.NewClient(lar.URL, "test-token", 5_000_000_000)
+	decisionsClient := decisions.NewClient(dec.URL, "test-key", "typesafe/jev-1.14", 2_000_000_000)
+	o := New(client, telemetry.NewLogger("error"), Options{DecisionProvider: "openrouter", Decisions: decisionsClient, Thresholds: policy.DefaultThresholds})
+
+	if err := o.Handle(context.Background(), testDelivery("prov-model-2")); err != nil {
+		t.Fatalf("handle: %v", err)
+	}
+
+	prop := fake.proposalSnapshot()
+	if prop["action"] != "CREATE_HANDOFF" || prop["reason"] != "AI_PROVIDER_FAILURE" {
+		t.Fatalf("expected AI_PROVIDER_FAILURE handoff, got %v / %v", prop["action"], prop["reason"])
 	}
 }

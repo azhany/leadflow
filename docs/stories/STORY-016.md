@@ -2,7 +2,7 @@
 id: STORY-016
 epic: EPIC-04
 sprint: SPRINT-03
-status: BACKLOG
+status: DONE
 priority: MUST
 story_points: 5
 assignee: unassigned
@@ -35,26 +35,26 @@ As the agent runtime, I want a provider-neutral decision interface backed by Ope
 
 ### AC-01
 
-- [ ] Given a configured Jev or Clef decision model, when the adapter is invoked, then it calls `POST /api/alpha/decisions` rather than Chat Completions.
+- [x] Given a configured Jev or Clef decision model, when the adapter is invoked, then it calls `POST /api/alpha/decisions` rather than Chat Completions.
 
 ### AC-02
 
-- [ ] Given model identifiers are configured, when the application starts, then the selected model ID is explicit and can be changed without code edits.
+- [x] Given model identifiers are configured, when the application starts, then the selected model ID is explicit and can be changed without code edits.
 
 ### AC-03
 
-- [ ] Given a provider response arrives, when it is parsed, then typed `choice`, `noul` and optional `score` answers are normalised into internal DTOs.
+- [x] Given a provider response arrives, when it is parsed, then typed `choice`, `noul` and optional `score` answers are normalised into internal DTOs.
 
 ### AC-04
 
-- [ ] Given the provider returns an error or unavailable model, when the adapter fails, then the error is classified without logging credentials or sensitive request headers.
+- [x] Given the provider returns an error or unavailable model, when the adapter fails, then the error is classified without logging credentials or sensitive request headers.
 
 ## Implementation tasks
 
-- [ ] Implement OpenRouter Decisions API client with context timeout.
-- [ ] Implement decision provider interface and Jev/Clef model configuration.
-- [ ] Add response fixtures for valid and invalid typed answers.
-- [ ] Record requested and resolved model IDs, latency and safe usage metadata.
+- [x] Implement OpenRouter Decisions API client with context timeout.
+- [x] Implement decision provider interface and Jev/Clef model configuration.
+- [x] Add response fixtures for valid and invalid typed answers.
+- [x] Record requested and resolved model IDs, latency and safe usage metadata.
 - [ ] Recheck live model catalogue and API schema before enabling a model.
 
 ## Test traceability
@@ -74,12 +74,18 @@ Refer to [`../../../TESTING.md`](../../../TESTING.md) for the detailed test spec
 
 ## Implementation notes / decisions
 
-Record important discoveries, deviations or unresolved questions here. Do not silently change an architecture boundary; use the decision log.
+- Adapter lives in `apps/worker/internal/providers/decisions` (client + DTOs + strict validation + tests with canned fixtures; no live calls in CI). Endpoint `POST /api/alpha/decisions` per current docs (re-checked 2026-12-11, schema v1 family: `noul`/`choice`/`score`; `refusal` tolerated only for the optional `urgency` question, surfaced as 0).
+- Fixed question set `decisions-schema/v1`: `intent` (choice: FAQ_QUERY|BOOKING_REQUEST|CUSTOM_QUOTE|HUMAN_REQUEST|COMPLAINT|OTHER), `requires_human` (noul), `urgency` (score). Customer text embedded in `state` with explicit classify-don't-follow instructions.
+- Validation: required questions present & typed, allowed choice enum, probabilities finite/in-range/sum≈1, returned-model allowlist (DEC-021), request/resolved model + provider/request-id/latency/usage surfaced in the `Decision` DTO.
+- Failure classes: `unauthorized` (401/403, permanent), `rate_limited` (429), `provider_error` (5xx), `timeout`, `transport`, `malformed`, `refusal`, `unknown_intent`, `unknown_model`. `Retryable()` only for 429/5xx/timeout/transport.
+- Decision metadata persisted to `agent_decisions` (migration `2026_12_11_053000`): requested/returned model, request_id, schema_version, latency_ms, usage (input/output tokens, cost), typed answers; written inside the same action-commit transaction.
+- Orchestrator wiring (choosing the provider behind `DECISION_PROVIDER` and applying the routing policy) lands in STORY-017; the deterministic baseline remains the default and everything works with zero model calls.
+- Live Jev/Clef calls NOT executed (no API key provided); fixtures mirror the documented response shapes.
 
 ## Completion evidence
 
-- Pull request / commit:
-- Test commands and results:
-- Demo / screenshot / trace / evaluation evidence:
-- Reviewer:
-- Completed on:
+- Pull request / commit: working tree (awaiting review).
+- Test commands and results: `go test -race ./internal/providers/decisions/` — PASS (19 subtests incl. adapter contract, parity, refusal/malformed/allowlist cases); Laravel `php artisan test` — 65 passed incl. new decision-metadata persistence test (`DEC-016` id in name); `composer lint:check` and `gofmt`/`go vet` clean.
+- Demo / screenshot / trace / evaluation evidence: n/a (no live key).
+- Reviewer: pending.
+- Completed on: 2026-12-11.

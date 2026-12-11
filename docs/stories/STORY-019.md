@@ -2,7 +2,7 @@
 id: STORY-019
 epic: EPIC-04
 sprint: SPRINT-03
-status: BACKLOG
+status: DONE
 priority: MUST
 story_points: 3
 assignee: unassigned
@@ -36,30 +36,30 @@ As an operator, I want provider timeouts, throttling and outages to degrade safe
 
 ### AC-01
 
-- [ ] Given decision inference times out or returns 5xx, when the workflow cannot obtain a valid decision within its deadline, then it creates an `AI_PROVIDER_FAILURE` handoff.
+- [x] Given decision inference times out or returns 5xx, when the workflow cannot obtain a valid decision within its deadline, then it creates an `AI_PROVIDER_FAILURE` handoff.
 
 ### AC-02
 
-- [ ] Given provider responds with 401/403, when the request fails, then the system raises a configuration alert and does not retry indefinitely.
+- [x] Given provider responds with 401/403, when the request fails, then the system raises a configuration alert and does not retry indefinitely.
 
 ### AC-03
 
-- [ ] Given provider returns 429, when bounded retry budget is exhausted, then the system hands off rather than silently dropping the lead.
+- [x] Given provider returns 429, when bounded retry budget is exhausted, then the system hands off rather than silently dropping the lead.
 
 ### AC-04
 
-- [ ] Given the summary provider fails after a valid handoff decision, when the handoff is committed, then deterministic summary fallback is used.
+- [x] Given the summary provider fails after a valid handoff decision, when the handoff is committed, then deterministic summary fallback is used.
 
 ### AC-05
 
-- [ ] Given circuit breaker is open, when new work arrives, then policy routes safely without calling the unhealthy provider.
+- [x] Given circuit breaker is open, when new work arrives, then policy routes safely without calling the unhealthy provider.
 
 ## Implementation tasks
 
-- [ ] Classify provider failures and retryability.
-- [ ] Add per-provider deadlines, bounded retries and circuit breaker.
-- [ ] Add fake-provider fault injection.
-- [ ] Ensure fallback handoff can commit independently of AI provider availability.
+- [x] Classify provider failures and retryability.
+- [x] Add per-provider deadlines, bounded retries and circuit breaker.
+- [x] Add fake-provider fault injection.
+- [x] Ensure fallback handoff can commit independently of AI provider availability.
 
 ## Test traceability
 
@@ -78,12 +78,18 @@ Refer to [`../../../TESTING.md`](../../../TESTING.md) for the detailed test spec
 
 ## Implementation notes / decisions
 
-Record important discoveries, deviations or unresolved questions here. Do not silently change an architecture boundary; use the decision log.
+- Failure classification already existed (`Failure{Kind}`): unauthorized (no retry, ERROR-level config alert via `decision_failure_kind` meta + Error log), rate_limited (429), provider_error (5xx), timeout (context **and** http.Client timer, both detected), transport, malformed, refusal (never retried), unknown_intent, circuit_open (new).
+- `Decide` now wraps the call in bounded retry (default `AI_MAX_RETRIES=2`) with exponential backoff + jitter (~100ms×2.5^n capped 2s) for retryable kinds only; 4xx-other-than-429 and validation failures never retry.
+- In-memory circuit breaker: opens after `AI_CIRCUIT_BREAKER_THRESHOLD=5` consecutive failures, stays open for `AI_CIRCUIT_BREAKER_COOLDOWN_SECONDS=30`, then allows a probe (counter resets on success). Open circuit short-circuits without calling the provider (AC-05).
+- Provider failure → `AI_PROVIDER_FAILURE` handoff commits independently of provider availability (AC-01, AC-03); circuit-open behaves identically (fail closed).
+- Config alert on 401/403: ERROR log + `decision_failure_kind` recorded in `agent_decisions.answers` for audit.
+- Refusal/malformed output → `AI_PROVIDER_FAILURE` handoff; fallback summary always available.
+- Fault injection via httptest servers: 429→recovery, 401→no retry, 5xx exhaustion, breaker open/close/recover, refusal→no retry (DEC-011..015, GEN-005).
 
 ## Completion evidence
 
-- Pull request / commit:
-- Test commands and results:
-- Demo / screenshot / trace / evaluation evidence:
-- Reviewer:
-- Completed on:
+- Pull request / commit: working tree (awaiting review).
+- Test commands and results: `go test -race ./...` — PASS (recovery, classification, breaker open/block/recover, exhaustion, no-retry-on-refusal tests; orchestrator model-path AI_PROVIDER_FAILURE test). `gofmt`/`go vet` clean.
+- Demo / screenshot / trace / evaluation evidence: n/a (no live key).
+- Reviewer: pending.
+- Completed on: 2026-12-11.

@@ -11,11 +11,34 @@ import (
 )
 
 type Config struct {
-	RabbitMQ RabbitMQ
-	Laravel  Laravel
-	Worker   Worker
-	Health   Health
-	LogLevel string
+	RabbitMQ         RabbitMQ
+	Laravel          Laravel
+	Worker           Worker
+	Health           Health
+	OpenRouter       OpenRouter
+	DecisionProvider string
+	Thresholds       Thresholds
+	LogLevel         string
+}
+
+type Thresholds struct {
+	// IntentConfidence is the minimum FAQ_QUERY probability required to take
+	// the automatic-reply path (>=). Calibrate from the labelled dataset.
+	IntentConfidence float64
+	// RequiresHuman is the probability at or above which a person takes over (>=).
+	RequiresHuman float64
+}
+
+type OpenRouter struct {
+	BaseURL           string
+	APIKey            string
+	DecisionsModel    string
+	DecisionsTimeout  time.Duration
+	ChatModel         string
+	GenerationTimeout time.Duration
+	MaxRetries        int
+	BreakerThreshold  int
+	BreakerCooldown   time.Duration
 }
 
 type RabbitMQ struct {
@@ -74,6 +97,18 @@ func Load() (Config, error) {
 		return Config{}, fmt.Errorf("internal service token: set INTERNAL_SERVICE_TOKEN or INTERNAL_SERVICE_TOKEN_FILE")
 	}
 
+	openRouterKey, err := readSecret(os.Getenv("OPENROUTER_API_KEY"), os.Getenv("OPENROUTER_API_KEY_FILE"))
+	if err != nil {
+		return Config{}, fmt.Errorf("openrouter api key: %w", err)
+	}
+	decisionProvider := strings.ToLower(getenv("DECISION_PROVIDER", "deterministic"))
+	if decisionProvider != "deterministic" && decisionProvider != "openrouter" {
+		return Config{}, fmt.Errorf("DECISION_PROVIDER must be deterministic|openrouter, got %q", decisionProvider)
+	}
+	if decisionProvider == "openrouter" && openRouterKey == "" {
+		return Config{}, fmt.Errorf("DECISION_PROVIDER=openrouter requires OPENROUTER_API_KEY or OPENROUTER_API_KEY_FILE")
+	}
+
 	laravelURL := os.Getenv("LARAVEL_INTERNAL_BASE_URL")
 	if laravelURL == "" {
 		return Config{}, fmt.Errorf("LARAVEL_INTERNAL_BASE_URL is required")
@@ -114,6 +149,22 @@ func Load() (Config, error) {
 		Health: Health{
 			Addr: getenv("HEALTH_ADDR", ":9100"),
 		},
+		OpenRouter: OpenRouter{
+			BaseURL:           getenv("OPENROUTER_BASE_URL", "https://openrouter.ai"),
+			APIKey:            openRouterKey,
+			DecisionsModel:    getenv("OPENROUTER_DECISIONS_MODEL", "typesafe/jev-1.14"),
+			DecisionsTimeout:  getenvDuration("AI_DECISION_TIMEOUT", 5*time.Second),
+			ChatModel:         getenv("OPENROUTER_CHAT_MODEL", ""),
+			GenerationTimeout: getenvDuration("AI_GENERATION_TIMEOUT", 12*time.Second),
+			MaxRetries:        getenvInt("AI_MAX_RETRIES", 2),
+			BreakerThreshold:  getenvInt("AI_CIRCUIT_BREAKER_THRESHOLD", 5),
+			BreakerCooldown:   time.Duration(getenvInt("AI_CIRCUIT_BREAKER_COOLDOWN_SECONDS", 30)) * time.Second,
+		},
+		DecisionProvider: decisionProvider,
+		Thresholds: Thresholds{
+			IntentConfidence: getenvFloat("AI_DECISION_CONFIDENCE_THRESHOLD", 0.5),
+			RequiresHuman:    getenvFloat("AI_HUMAN_CONFIDENCE_THRESHOLD", 0.5),
+		},
 		LogLevel: getenv("LOG_LEVEL", "info"),
 	}, nil
 }
@@ -130,6 +181,16 @@ func readSecret(direct, file string) (string, error) {
 		return "", err
 	}
 	return strings.TrimSpace(string(data)), nil
+}
+
+func getenvFloat(key string, fallback float64) float64 {
+	if v := os.Getenv(key); v != "" {
+		f, err := strconv.ParseFloat(v, 64)
+		if err == nil {
+			return f
+		}
+	}
+	return fallback
 }
 
 func getenv(key, fallback string) string {

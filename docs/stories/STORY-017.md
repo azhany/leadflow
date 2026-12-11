@@ -2,7 +2,7 @@
 id: STORY-017
 epic: EPIC-04
 sprint: SPRINT-03
-status: BACKLOG
+status: DONE
 priority: MUST
 story_points: 5
 assignee: unassigned
@@ -35,31 +35,31 @@ As the business, I want AI decisions to be treated as untrusted recommendations 
 
 ### AC-01
 
-- [ ] Given a valid typed intent, when it is passed to policy evaluation, then the result is mapped to an allowed internal route.
+- [x] Given a valid typed intent, when it is passed to policy evaluation, then the result is mapped to an allowed internal route.
 
 ### AC-02
 
-- [ ] Given unknown answer types/enums, missing questions, invalid probabilities, refusals or malformed output, when validation runs, then the result fails closed to handoff.
+- [x] Given unknown answer types/enums, missing questions, invalid probabilities, refusals or malformed output, when validation runs, then the result fails closed to handoff.
 
 ### AC-03
 
-- [ ] Given booking, custom quote, human request, complaint or `requires_human=true`, when routing runs, then sales handoff takes precedence over FAQ.
+- [x] Given booking, custom quote, human request, complaint or `requires_human=true`, when routing runs, then sales handoff takes precedence over FAQ.
 
 ### AC-04
 
-- [ ] Given confidence is below the calibrated threshold, when routing runs, then the outcome is `UNCERTAIN_INTENT`; threshold comparator semantics are explicit and tested.
+- [x] Given confidence is below the calibrated threshold, when routing runs, then the outcome is `UNCERTAIN_INTENT`; threshold comparator semantics are explicit and tested.
 
 ### AC-05
 
-- [ ] Given the provider is Jev or Clef and returns equivalent normalised decisions, when policy runs, then application-level outcomes are equivalent.
+- [x] Given the provider is Jev or Clef and returns equivalent normalised decisions, when policy runs, then application-level outcomes are equivalent.
 
 ## Implementation tasks
 
-- [ ] Define versioned System One question schema and allowed enums.
-- [ ] Implement strict typed-output validation.
-- [ ] Implement deterministic precedence and threshold policy.
-- [ ] Keep thresholds in config with documented calibration source.
-- [ ] Persist decision evidence and policy version.
+- [x] Define versioned System One question schema and allowed enums.
+- [x] Implement strict typed-output validation.
+- [x] Implement deterministic precedence and threshold policy.
+- [x] Keep thresholds in config with documented calibration source.
+- [x] Persist decision evidence and policy version.
 
 ## Test traceability
 
@@ -78,12 +78,20 @@ Refer to [`../../../TESTING.md`](../../../TESTING.md) for the detailed test spec
 
 ## Implementation notes / decisions
 
-Record important discoveries, deviations or unresolved questions here. Do not silently change an architecture boundary; use the decision log.
+- `internal/policy/model.go` implements `DecideWithModel`: deterministic hard constraints first (human/complaint/booking/quote/secret/coverage markers — never overridden), then typed-output handling (adapter-validated in STORY-016), then intent mapping, then the FAQ evidence gate. Anything unusable fails closed to sales.
+- Human-intent precedence beats model confidence, including mixed intent (FAQ_QUERY + requires_human ≥ threshold → `UNCERTAIN_INTENT`; OTHER + human signal → `HUMAN_REQUEST`).
+- Comparator semantics: both thresholds are `>=`, pinned by test (`TestThresholdComparatorInclusive`). Defaults are **placeholder** 0.5 values to be calibrated from the golden dataset via the evaluation harness — not a safety guarantee.
+- Threshold config: `AI_DECISION_CONFIDENCE_THRESHOLD`, `AI_HUMAN_CONFIDENCE_THRESHOLD` (env), documented in `.env.example`.
+- Decision metadata (requested/returned model, provider, request id, schema version, latency, usage cost/tokens, typed answers incl. probabilities) flows through the action commit into `agent_decisions` for audit and later evaluation.
+- `DECISION_PROVIDER=deterministic|openrouter` selects the path; deterministic is the default and runs with zero model calls.
+- Failure mapping: provider failure → `AI_PROVIDER_FAILURE` handoff; model reasons map to the handoff enum (BOOKING_REQUEST/CUSTOM_QUOTE/HUMAN_REQUEST/COMPLAINT/UNSUPPORTED_QUESTION/UNCERTAIN_INTENT).
+- Parity test: same logical decision via Jev and Clef Flash fixtures routes identically (DEC-019).
+- Live Jev/Clef calls NOT executed; CI uses recorded fixtures only.
 
 ## Completion evidence
 
-- Pull request / commit:
-- Test commands and results:
-- Demo / screenshot / trace / evaluation evidence:
-- Reviewer:
-- Completed on:
+- Pull request / commit: working tree (awaiting review).
+- Test commands and results: `go test -race ./...` — PASS (policy suite incl. 9 model-policy tests: precedence, comparator inclusivity, evidence gate, parity, fail-closed paths; orchestrator model-path tests assert CREATE_HANDOFF with AI_PROVIDER_FAILURE fallback and decision metadata in the proposal); `gofmt`/`go vet` clean; Laravel suite still 65 passed.
+- Demo / screenshot / trace / evaluation evidence: n/a (no live key).
+- Reviewer: pending.
+- Completed on: 2026-12-11.

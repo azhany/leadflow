@@ -27,5 +27,6 @@ class ActionProposal
         public readonly ?string $policyVersion = null,
         public readonly float $score = 0.0,
         public readonly ?string $decisionReason = null,
+        public readonly ?array $decision = null,
     ) {}
 }

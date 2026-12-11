@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\AgentDecision;
 use App\Models\FaqEntry;
 use App\Models\InboundEvent;
 use App\Models\OutboundMessage;
@@ -217,4 +218,44 @@ it('rejects an event/conversation mismatch', function () {
             'faq_key' => 'hours-saturday',
         ])
         ->assertStatus(422);
+});
+
+it('persists decision metadata from the worker proposal (DEC-016)', function () {
+    $event = internalWebhook($this, 'evt-int-0010');
+
+    $this->withHeaders(internalHeaders())
+        ->postJson('/api/internal/v1/conversations/'.$event->conversation_id.'/actions', [
+            'source_event_id' => $event->provider_event_id,
+            'action' => 'SEND_FAQ_REPLY',
+            'faq_key' => 'hours-saturday',
+            'expected_conversation_version' => $event->conversation->version ?? 1,
+            'model' => 'typesafe/jev-1.14',
+            'provider' => 'TypeSafe',
+            'policy_version' => 'deterministic-policy/v1',
+            'score' => 0.93,
+            'decision' => [
+                'requested_model' => 'typesafe/jev-1.14',
+                'returned_model' => 'typesafe/jev-1.14-20261014',
+                'provider' => 'TypeSafe',
+                'request_id' => 'gen-dec-test-001',
+                'schema_version' => 'decisions-schema/v1',
+                'latency_ms' => 120,
+                'input_tokens' => 182,
+                'output_tokens' => 0,
+                'cost' => 0.0000076,
+                'answers' => ['intent' => ['type' => 'choice', 'choice' => 'FAQ_QUERY']],
+            ],
+        ])
+        ->assertOk();
+
+    $decision = AgentDecision::query()->where('inbound_event_id', $event->getKey())->sole();
+
+    expect($decision->requested_model)->toBe('typesafe/jev-1.14')
+        ->and($decision->returned_model)->toBe('typesafe/jev-1.14-20261014')
+        ->and($decision->request_id)->toBe('gen-dec-test-001')
+        ->and($decision->schema_version)->toBe('decisions-schema/v1')
+        ->and($decision->latency_ms)->toBe(120)
+        ->and($decision->usage['input_tokens'] ?? null)->toBe(182)
+        ->and((float) ($decision->usage['cost'] ?? 0))->toBeGreaterThan(0)
+        ->and($decision->answers['intent']['choice'] ?? null)->toBe('FAQ_QUERY');
 });
