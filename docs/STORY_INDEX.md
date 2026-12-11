@@ -2,7 +2,7 @@
 
 **Total stories:** 30  
 **Initial status:** All `BACKLOG`  
-**Completed:** STORY-001, STORY-003, STORY-004, STORY-005, STORY-006, STORY-007, STORY-008, STORY-009, STORY-010, STORY-011, STORY-012, STORY-013, STORY-014, STORY-016, STORY-017, STORY-018, STORY-019, STORY-020, STORY-026 (2026-12-11); STORY-002 implemented, container boot pending docker group access; STORY-015 implemented, live broker redelivery/crash test pending docker access
+**Completed:** STORY-001, STORY-003, STORY-004, STORY-005, STORY-006, STORY-007, STORY-008, STORY-009, STORY-010, STORY-011, STORY-012, STORY-013, STORY-014, STORY-016, STORY-017, STORY-018, STORY-019, STORY-020, STORY-023, STORY-026 (2026-12-11); STORY-002 implemented, container boot pending docker group access; STORY-015 implemented, live broker redelivery/crash test pending docker access
 
 | Story | Epic | Sprint | Priority | Points | Dependencies |
 |---|---|---|---|---:|---|

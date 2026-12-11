@@ -39,7 +39,11 @@ class DeterministicRoutingPolicy
 
     private const BOOKING_MARKERS = ['book', 'booking', 'reserve', 'slot', 'appointment', 'schedule'];
 
-    private const QUOTE_MARKERS = ['quote', 'quotation', 'sebutharga', 'discount', 'package', 'group', 'bulk', 'commercial', 'office', 'event', 'houses'];
+    // 'package' was removed (STORY-023 calibration): routine pricing
+    // questions like "How much is the standard package?" are answerable from
+    // the approved pricing FAQ; group/bulk/package deals still escalate via
+    // quote/group/bulk/commercial/office/event markers. See DEC-BL-008.
+    private const QUOTE_MARKERS = ['quote', 'quotation', 'sebutharga', 'discount', 'group', 'bulk', 'commercial', 'office', 'event', 'houses'];
 
     private const COVERAGE_MARKERS = ['postcode', 'poskod', 'cover', 'coverage', 'area', 'location', 'address', 'cyberjaya', 'selangor', 'puchong', 'subang', 'petaling', 'kuala'];
 

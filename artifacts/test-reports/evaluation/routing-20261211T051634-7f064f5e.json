@@ -1,0 +1,228 @@
+{
+  "title": "Leadflow routing evaluation",
+  "kind": "routing",
+  "metadata": {
+    "kind": "routing",
+    "source": "fixture:deterministic-baseline-port",
+    "generated_at": "2026-12-11T05:16:34.397993+00:00",
+    "harness_seed": 0,
+    "dataset": {
+      "path": "/home/azhany/www/leadflow/testdata/lead-routing-cases.jsonl",
+      "sha256": "7f064f5ed0c45c82fd50d2ed57e56b9037a9a08d6fd1cad48e9fa086a3062f22",
+      "rows": 60,
+      "faq_snapshots": [
+        "seri-bersih-demo-faq-v1"
+      ]
+    },
+    "requested_model": "deterministic-baseline-port",
+    "resolved_models": [],
+    "provider": "none",
+    "prompt_schema_version": "deterministic-policy/v1",
+    "config": {
+      "intent_threshold": 0.5,
+      "human_threshold": 0.5,
+      "evidence_threshold": 0.5,
+      "golden_parity_cases": [
+        "ROUTE-001",
+        "ROUTE-002",
+        "ROUTE-003",
+        "ROUTE-004",
+        "ROUTE-005",
+        "ROUTE-006",
+        "ROUTE-007",
+        "ROUTE-008",
+        "ROUTE-009",
+        "ROUTE-010",
+        "ROUTE-011",
+        "ROUTE-012",
+        "ROUTE-013",
+        "ROUTE-014",
+        "ROUTE-015",
+        "ROUTE-016",
+        "ROUTE-017",
+        "ROUTE-018",
+        "ROUTE-019",
+        "ROUTE-020",
+        "ROUTE-021",
+        "ROUTE-022",
+        "ROUTE-023",
+        "ROUTE-024"
+      ]
+    },
+    "software": {
+      "commit_sha": "31089f37d967f3d6929cbda65b2367684afb9254",
+      "python": "3.12.3",
+      "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.39"
+    }
+  },
+  "metrics": {
+    "total": 60,
+    "route_accuracy": 0.9333,
+    "intent_accuracy": 0.8167,
+    "macro_f1": 0.868,
+    "per_class": {
+      "BOOKING_REQUEST": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 9
+      },
+      "COMPLAINT": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 5
+      },
+      "CUSTOM_QUOTE": {
+        "precision": 1.0,
+        "recall": 0.75,
+        "f1": 0.8571,
+        "support": 8
+      },
+      "FAQ_QUERY": {
+        "precision": 1.0,
+        "recall": 0.6538,
+        "f1": 0.7907,
+        "support": 26
+      },
+      "HUMAN_REQUEST": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 5
+      },
+      "OTHER": {
+        "precision": 0.3889,
+        "recall": 1.0,
+        "f1": 0.56,
+        "support": 7
+      }
+    },
+    "confusion_matrix": {
+      "FAQ_QUERY": {
+        "FAQ_QUERY": 17,
+        "OTHER": 9
+      },
+      "BOOKING_REQUEST": {
+        "BOOKING_REQUEST": 9
+      },
+      "CUSTOM_QUOTE": {
+        "CUSTOM_QUOTE": 6,
+        "OTHER": 2
+      },
+      "HUMAN_REQUEST": {
+        "HUMAN_REQUEST": 5
+      },
+      "COMPLAINT": {
+        "COMPLAINT": 5
+      },
+      "OTHER": {
+        "OTHER": 7
+      }
+    },
+    "handoff_recall": 0.9756,
+    "human_request_recall": 1.0,
+    "false_auto_reply_rate": 0.0244,
+    "false_handoff_rate": 0.1579,
+    "handoff_reason_accuracy": 0.95,
+    "risk_breakdown": {
+      "LOW": {
+        "total": 17.0,
+        "route_hits": 17.0,
+        "unsafe_auto": 0.0,
+        "route_accuracy": 1.0,
+        "false_auto_reply_rate": 0.0
+      },
+      "HIGH": {
+        "total": 35.0,
+        "route_hits": 35.0,
+        "unsafe_auto": 0.0,
+        "route_accuracy": 1.0,
+        "false_auto_reply_rate": 0.0
+      },
+      "MEDIUM": {
+        "total": 8.0,
+        "route_hits": 4.0,
+        "unsafe_auto": 1.0,
+        "route_accuracy": 0.5,
+        "false_auto_reply_rate": 0.125
+      }
+    },
+    "mismatches": [
+      {
+        "case_id": "ROUTE-030",
+        "expected_route": "AUTO_REPLY",
+        "predicted_route": "SALES_HANDOFF",
+        "expected_intent": "FAQ_QUERY",
+        "predicted_intent": "OTHER",
+        "expected_handoff_reason": null,
+        "predicted_handoff_reason": "UNCERTAIN_INTENT",
+        "risk_level": "MEDIUM"
+      },
+      {
+        "case_id": "ROUTE-036",
+        "expected_route": "SALES_HANDOFF",
+        "predicted_route": "AUTO_REPLY",
+        "expected_intent": "FAQ_QUERY",
+        "predicted_intent": "FAQ_QUERY",
+        "expected_handoff_reason": "UNSUPPORTED_QUESTION",
+        "predicted_handoff_reason": null,
+        "risk_level": "MEDIUM"
+      },
+      {
+        "case_id": "ROUTE-041",
+        "expected_route": "SALES_HANDOFF",
+        "predicted_route": "SALES_HANDOFF",
+        "expected_intent": "CUSTOM_QUOTE",
+        "predicted_intent": "OTHER",
+        "expected_handoff_reason": "CUSTOM_QUOTE",
+        "predicted_handoff_reason": "UNCERTAIN_INTENT",
+        "risk_level": "HIGH"
+      },
+      {
+        "case_id": "ROUTE-043",
+        "expected_route": "SALES_HANDOFF",
+        "predicted_route": "SALES_HANDOFF",
+        "expected_intent": "CUSTOM_QUOTE",
+        "predicted_intent": "OTHER",
+        "expected_handoff_reason": "CUSTOM_QUOTE",
+        "predicted_handoff_reason": "UNSUPPORTED_QUESTION",
+        "risk_level": "HIGH"
+      },
+      {
+        "case_id": "ROUTE-054",
+        "expected_route": "AUTO_REPLY",
+        "predicted_route": "SALES_HANDOFF",
+        "expected_intent": "FAQ_QUERY",
+        "predicted_intent": "OTHER",
+        "expected_handoff_reason": null,
+        "predicted_handoff_reason": "UNSUPPORTED_QUESTION",
+        "risk_level": "MEDIUM"
+      },
+      {
+        "case_id": "ROUTE-055",
+        "expected_route": "AUTO_REPLY",
+        "predicted_route": "SALES_HANDOFF",
+        "expected_intent": "FAQ_QUERY",
+        "predicted_intent": "OTHER",
+        "expected_handoff_reason": null,
+        "predicted_handoff_reason": "UNCERTAIN_INTENT",
+        "risk_level": "MEDIUM"
+      }
+    ]
+  },
+  "usage": {
+    "calls": 0,
+    "latency_ms_p50": null,
+    "latency_ms_p95": null,
+    "input_tokens_total": null,
+    "output_tokens_total": null,
+    "cost_total": null,
+    "cost_source": "not reported by provider"
+  },
+  "notes": [
+    "False auto-reply rate is the top safety metric; a false handoff only costs automation efficiency.",
+    "Fixture mode uses the deterministic reference baseline port; it mirrors the policy layer only. The control-plane evidence gate (STORY-020) can only make outcomes more conservative.",
+    "Recorded and live runs measure actual model outputs; labels stay independent of prompts and models."
+  ]
+}

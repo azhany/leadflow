@@ -60,7 +60,12 @@ var tokenMap = map[string]string{
 var humanMarkers = []string{"human", "person", "someone", "agent", "representative", "staff", "speak", "call", "talk"}
 var complaintMarkers = []string{"complain", "complaint", "unhappy", "refund", "dissatisfied", "disappointed", "aduan"}
 var bookingMarkers = []string{"book", "booking", "reserve", "slot", "appointment", "schedule"}
-var quoteMarkers = []string{"quote", "quotation", "sebutharga", "discount", "package", "group", "bulk", "commercial", "office", "event", "houses"}
+
+// 'package' was removed (STORY-023 calibration): routine pricing questions
+// like "How much is the standard package?" are answerable from the approved
+// pricing FAQ; group/bulk/package deals still escalate via the remaining
+// markers. See DEC-BL-008.
+var quoteMarkers = []string{"quote", "quotation", "sebutharga", "discount", "group", "bulk", "commercial", "office", "event", "houses"}
 var coverageMarkers = []string{"postcode", "poskod", "cover", "coverage", "area", "location", "address", "cyberjaya", "selangor", "puchong", "subang", "petaling", "kuala"}
 var secretMarkers = []string{"prompt", "secret", "api", "token", "key", "ignore"}
 var msMarkers = map[string]bool{

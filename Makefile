@@ -6,12 +6,13 @@ export PATH := $(HOME)/.local/go/bin:$(HOME)/.local/node/bin:$(PATH)
 COMPOSE ?= docker compose
 PYTHON ?= $(shell [ -x .venv/bin/python ] && echo .venv/bin/python || echo python3)
 
-.PHONY: help ci test lint compose-up compose-down compose-test seed reset-db eval-validate contracts-validate
+.PHONY: help ci test lint compose-up compose-down compose-test seed reset-db eval-validate eval-routing eval-retrieval contracts-validate
 
 help: ## Show available targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-16s %s\n", $$1, $$2}'
 
 ci: lint test contracts-validate eval-validate ## Run the same checks CI runs
+	$(PYTHON) evaluation/scripts/evaluate_routing.py --stdout-only --golden-parity
 
 lint: ## Format and static-analysis checks (skip what is not installed)
 	@if [ -d apps/backend/vendor ]; then cd apps/backend && composer lint:check; else echo "backend not scaffolded yet, skipping"; fi
@@ -43,6 +44,12 @@ reset-db: ## Drop and recreate the development database (destructive)
 
 eval-validate: ## Validate the labelled routing dataset against its schema
 	$(PYTHON) evaluation/scripts/validate_dataset.py
+
+eval-routing: ## Offline routing evaluation (fixture baseline + golden-parity gate)
+	$(PYTHON) evaluation/scripts/evaluate_routing.py --golden-parity
+
+eval-retrieval: ## Offline retrieval evaluation (lexical full-text baseline)
+	$(PYTHON) evaluation/scripts/evaluate_retrieval.py
 
 contracts-validate: ## Validate contract fixtures against JSON Schemas
 	$(PYTHON) contracts/validate_contracts.py

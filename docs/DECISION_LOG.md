@@ -63,3 +63,15 @@ Use this file when a product, architecture, scope or sequencing decision changes
 - **Context:** The STORY-003 contract sketches predated the implementations. The shipped `/internal/v1/faq/search` returned an unranked full list that did not match `faq-search/v1`, and `action-commit/v1` omitted implemented proposal fields (`faq_key`, model/provider/score/decision metadata) while listing a never-implemented `NO_ACTION`.
 - **Decision:** Finalise both schemas against the implementation without a version bump: the only producer (Go worker) and consumer (Laravel) were updated in the same change and no external consumer exists. `faq-search/v1` is now event-scoped (`event_id` required; `business_id` an optional cross-check) and carries the `evidence` sufficiency verdict plus per-candidate `faq_key`/`version`. `action-commit/v1` adds optional `faq_entry_id`/`faq_version` so Laravel can reject stale FAQ evidence at commit (AC-04); `RECORD_IGNORED` replaces `NO_ACTION`. Recorded in `contracts/README.md`.
 - **Consequences:** Contract, implementation, fixtures and worker DTOs agree from STORY-020 onward; future changes must follow the documented compatibility policy (bump on breaking).
+
+### DEC-BL-008 — Evaluation-driven policy calibration and golden/expanded dataset split
+
+- **Status:** Accepted
+- **Date:** 2026-12-11
+- **Context:** STORY-023 expanded `testdata/lead-routing-cases.jsonl` from 24 to 60 cases. Two component tests (PHP `RoutingPolicyTest`, Go `TestRoutingCases`) asserted parity over the whole file, so expansion required a decision on what the tests guard. The new `ROUTE-028` case ("How much is the standard package?") exposed that the `package` keyword in the custom-quote markers hijacked a routine pricing question that the approved pricing FAQ answers.
+- **Decision:**
+  1. Remove `package` from the quote markers in the Laravel policy, the Go policy and the evaluation port; genuine deal wording still escalates via `quote/group/bulk/commercial/office/event`. Regression tests added in all three components (`ROUTE-028 calibration`).
+  2. Split the dataset surface: `ROUTE-001..024` remain the reviewed golden set asserted by component tests and the harness `--golden-parity` CI gate; `ROUTE-025..060` are the measurement surface of `evaluation/scripts/evaluate_routing.py`, including documented calibration gaps (see `testdata/README.md`).
+  3. Keep the one measured false auto-reply (`ROUTE-036`, two-token query at the evidence threshold) as a documented, test-tracked gap rather than relabelling it; the harness reports it under the top safety metric.
+  4. Evaluation reports are committed under `artifacts/test-reports/evaluation/` as versioned evidence (gitignore exception); fixture-mode reports always state their `source`.
+- **Consequences:** Golden parity is preserved (all 24 reviewed labels still pass in PHP, Go and the Python port). Policy precision improved without loosening any safety constraint; future threshold changes must come from harness measurements, recorded here and in `docs/EVALUATION.md`.

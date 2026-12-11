@@ -157,6 +157,10 @@ jobs:
           else
             echo "::notice::no Python tests yet — pytest pending (explicit skip)"
           fi
+      - name: Routing evaluation (fixture mode, offline, golden-parity gate)
+        run: python evaluation/scripts/evaluate_routing.py --stdout-only --golden-parity
+      - name: Retrieval evaluation (lexical baseline, offline)
+        run: python evaluation/scripts/evaluate_retrieval.py --stdout-only
 
   merge-gate:
     name: Merge gate

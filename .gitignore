@@ -28,6 +28,8 @@ apps/backend/public/build/
 apps/backend/storage/*.key
 artifacts/test-reports/*
 !artifacts/test-reports/.gitkeep
+# Evaluation reports are versioned evidence (STORY-023): commit them.
+!artifacts/test-reports/evaluation/
 .DS_Store
 .idea/
 .vscode/
