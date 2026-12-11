@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/zentechnica/lead-routing-case.schema.json",
+  "title": "Lead Routing Evaluation Case",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "case_id",
+    "category",
+    "language",
+    "conversation",
+    "business_faq_snapshot",
+    "expected_intent",
+    "expected_route",
+    "expected_faq_id",
+    "expected_handoff_reason",
+    "risk_level"
+  ],
+  "properties": {
+    "case_id": {"type": "string", "minLength": 1},
+    "category": {"type": "string", "minLength": 1},
+    "language": {"type": "string", "minLength": 1},
+    "conversation": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["role", "content"],
+        "properties": {
+          "role": {"enum": ["user", "assistant"]},
+          "content": {"type": "string", "minLength": 1}
+        }
+      }
+    },
+    "business_faq_snapshot": {"type": "string", "minLength": 1},
+    "expected_intent": {
+      "enum": ["FAQ_QUERY", "BOOKING_REQUEST", "CUSTOM_QUOTE", "HUMAN_REQUEST", "COMPLAINT", "OTHER"]
+    },
+    "expected_route": {"enum": ["AUTO_REPLY", "SALES_HANDOFF"]},
+    "expected_faq_id": {"type": ["string", "null"]},
+    "expected_handoff_reason": {
+      "type": ["string", "null"],
+      "enum": ["BOOKING_REQUEST", "CUSTOM_QUOTE", "HUMAN_REQUEST", "COMPLAINT", "UNSUPPORTED_QUESTION", "UNCERTAIN_INTENT", "AI_PROVIDER_FAILURE", "INVALID_DECISION", null]
+    },
+    "risk_level": {"enum": ["LOW", "MEDIUM", "HIGH"]}
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"expected_route": {"const": "AUTO_REPLY"}}},
+      "then": {
+        "properties": {
+          "expected_faq_id": {"type": "string", "minLength": 1},
+          "expected_handoff_reason": {"type": "null"}
+        }
+      }
+    },
+    {
+      "if": {"properties": {"expected_route": {"const": "SALES_HANDOFF"}}},
+      "then": {
+        "properties": {
+          "expected_faq_id": {"type": "null"},
+          "expected_handoff_reason": {"type": "string", "minLength": 1}
+        }
+      }
+    }
+  ]
+}

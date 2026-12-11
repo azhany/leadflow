@@ -1,0 +1,104 @@
+# Security and Secrets Management
+
+## 1. Security objectives
+
+Protect provider credentials, database and broker credentials, simulated webhook authenticity, internal service endpoints, conversation data, AI prompts and deployment permissions. The assessment uses synthetic data, but the implementation should demonstrate production-aware controls.
+
+## 2. Secrets inventory and access matrix
+
+| Secret | Consumer | Must not be available to |
+|---|---|---|
+| `OPENROUTER_API_KEY` | Go worker; evaluation job only when explicitly enabled | Browser, Vue build, Laravel frontend, public API responses |
+| `APP_KEY` | Laravel | Go worker, frontend, CI logs |
+| PostgreSQL app credentials | Laravel; narrowly scoped Go only if a separate operational DB is later added (not in baseline) | Browser, public webhook caller |
+| RabbitMQ publisher credentials | Laravel publisher | Frontend, unrelated containers |
+| RabbitMQ consumer credentials | Go worker | Frontend, database container |
+| Internal service credential | Go → Laravel internal API | Browser and public webhook caller |
+| Webhook signing secret | Laravel webhook receiver / simulator signer | Go worker unless required for verification, browser |
+| Infisical machine identity | Specific runtime or CI workload | Developer browser bundles and unrelated services |
+| Deployment identity | GitHub Actions deployment job | Runtime application containers |
+
+Use distinct values by environment (`development`, `staging`, `production`). Use different credentials for services and rotate/revoke any credential suspected of exposure.
+
+## 3. Recommended secret-management flow
+
+### Central management
+
+Use Infisical as the central source of truth for project/environment secrets. Create narrowly scoped machine identities for:
+
+- Local development (developer-controlled, not shared).
+- GitHub Actions staging deployment (repository/environment bound through OIDC where configured).
+- Staging runtime (read-only access to staging runtime secrets).
+- Production runtime (separate, least-privilege identity; not required for the assessment demo if no production environment exists).
+
+The machine identity receives only required project/environment/path access. Prefer short-lived workload tokens over long-lived user/service credentials. Keep Infisical authentication/bootstrap credentials separate from application provider keys.
+
+### Runtime injection
+
+For a single-host Docker Compose deployment, use an Infisical-supported agent/CLI or a deployment bootstrap process to render required values into protected host files (prefer tmpfs for ephemeral material where practical), then mount individual files read-only into only the containers that need them. Verify the current Infisical Agent/CLI configuration against its current documentation/skill before implementation.
+
+Docker Compose file-backed secrets are bind-mounted files. They improve per-service access separation, but are not an encrypted vault or a substitute for host hardening. Protect the backing directory (root-owned, restrictive mode, not in repo or shared volume), control host access and back up the secret manager's recovery material appropriately.
+
+### GitHub Actions
+
+Prefer GitHub OIDC to authenticate the workflow to Infisical when supported by the selected machine identity configuration. Restrict the trust policy to the exact repository, branch/ref and workflow/environment claims. If OIDC is unavailable, use a narrowly scoped repository/environment secret as a fallback and rotate it. Protect production deployment jobs with GitHub Environments and reviewers. Pin third-party actions to full commit SHAs or use an audited action lockfile.
+
+## 4. Required controls
+
+- `.env` and all local secret files are ignored by Git; commit `.env.example` only.
+- No secret in Dockerfile, `ARG`, `ENV`, frontend variables, build context or image layer.
+- Do not print secret file content or entire process environments.
+- Do not attach secret values to agent prompts, debugging traces or generated docs.
+- Use TLS for external provider connections and secure internal traffic according to deployment topology.
+- Restrict internal API and RabbitMQ/PostgreSQL network reachability to private Docker networks.
+- Use per-service credentials and least-privilege DB roles.
+- Validate webhook signature/HMAC, timestamp and replay window.
+- Rate-limit webhooks and internal endpoints; cap body size and content types.
+- Use CSP and output escaping in the Vue admin UI; treat message text as untrusted.
+- Scan source for leaked secrets (e.g. Gitleaks) on PRs and default branch.
+- Scan dependencies and container images; maintain SBOM/provenance if time permits.
+- Redact PII from logs; use synthetic fixture data only in the assessment.
+- Store only necessary conversation content and document an appropriate retention policy.
+
+## 5. OpenRouter data handling
+
+Use synthetic data for the case study. Pin the model and, where possible, provider routing preferences for repeatable experiments. Review the current model/provider data retention and training policy before transmitting any non-synthetic customer data. Do not assume one OpenRouter key or a low price implies uniform provider retention terms across all routed models/providers.
+
+## 6. AI-specific threat model
+
+| Threat | Control |
+|---|---|
+| Prompt injection in customer text | Treat message as untrusted data; model gets no direct mutation tools; deterministic policy validates output |
+| Retrieval prompt injection | FAQ records are approved content, but still delimit as quoted evidence; retrieval cannot change instructions or policy |
+| Hallucinated pricing/coverage | Return exact approved answer; unsupported/ambiguous -> sales |
+| Model returns unexpected enum | Strict schema validation; fail closed |
+| Provider outage | Durable human handoff; deterministic summary fallback |
+| Leaked provider key | Secret manager, file injection, no frontend/logs, scanning and rotation runbook |
+| Cross-customer context leak | Scope retrieval by business and conversation; test isolation; no shared unfiltered memory |
+| Replay attack | Signed webhook + timestamp window + unique provider event ID |
+| Forged internal action | Service authentication, private network, expected version, idempotency key and authorization |
+| Excessive inference spend | Per-message token/context budget, model allowlist, rate limits, budget alerts and bounded retries |
+
+## 7. Rotation and incident runbook
+
+1. Revoke the exposed credential at its provider immediately.
+2. Generate a replacement scoped to the same environment and least privilege.
+3. Update the secret manager; redeploy/reload only dependent services.
+4. Verify health and a synthetic provider smoke test.
+5. Search logs/repository/artifacts for exposure paths without printing the secret.
+6. Review provider usage and audit logs for unexpected activity.
+7. Remove the compromised secret from history/artifacts where possible; do not assume Git history deletion invalidates the key.
+8. Record incident timeline and corrective action.
+
+## 8. Security acceptance criteria
+
+- [ ] No real secrets in Git history or tracked files.
+- [ ] Gitleaks or equivalent passes.
+- [ ] Browser bundle contains no provider or database credentials.
+- [ ] Each container sees only its explicitly granted secrets.
+- [ ] Internal endpoints reject unauthenticated callers.
+- [ ] Webhook signature and replay validation have tests.
+- [ ] Customer text cannot trigger direct tool/action execution.
+- [ ] Logs and traces redact PII and credentials.
+- [ ] Staging and production credentials are separate.
+- [ ] Rotation procedure is documented and can be rehearsed with synthetic credentials.

@@ -1,0 +1,92 @@
+{
+  "fixture_id": "seri-bersih-demo-faq-v1",
+  "business": {
+    "business_id": "biz-seri-bersih-demo",
+    "name": "Seri Bersih Home Care",
+    "description": "Fictional residential cleaning business used only for engineering tests."
+  },
+  "entries": [
+    {
+      "faq_id": "hours-saturday",
+      "slug": "opening-hours",
+      "category": "hours",
+      "language": "en",
+      "question": "Are you open on Saturdays?",
+      "approved_answer": "We are open Monday to Saturday, 9:00 AM to 5:00 PM. We are closed on Sundays.",
+      "status": "APPROVED",
+      "active": true,
+      "version": 1
+    },
+    {
+      "faq_id": "hours-saturday-ms",
+      "slug": "waktu-operasi-sabtu",
+      "category": "hours",
+      "language": "ms",
+      "question": "Adakah anda beroperasi pada hari Sabtu?",
+      "approved_answer": "Kami beroperasi dari Isnin hingga Sabtu, 9:00 pagi hingga 5:00 petang. Kami tutup pada hari Ahad.",
+      "status": "APPROVED",
+      "active": true,
+      "version": 1
+    },
+    {
+      "faq_id": "pricing-standard",
+      "slug": "standard-cleaning-price",
+      "category": "pricing",
+      "language": "en",
+      "question": "What is the standard residential cleaning price?",
+      "approved_answer": "Our standard residential cleaning package starts at RM120 for a 2-hour session. Final pricing depends on property size and requirements.",
+      "status": "APPROVED",
+      "active": true,
+      "version": 1
+    },
+    {
+      "faq_id": "services-residential",
+      "slug": "residential-cleaning-services",
+      "category": "services",
+      "language": "en",
+      "question": "Do you clean apartments and landed homes?",
+      "approved_answer": "We provide residential cleaning for apartments and landed homes in selected areas of Selangor. Please contact our team to confirm coverage for a specific address.",
+      "status": "APPROVED",
+      "active": true,
+      "version": 1
+    },
+    {
+      "faq_id": "payment-methods",
+      "slug": "payment-methods",
+      "category": "payment",
+      "language": "en",
+      "question": "Which payment methods do you accept?",
+      "approved_answer": "We accept bank transfer and QR payment after the appointment details are confirmed.",
+      "status": "APPROVED",
+      "active": true,
+      "version": 1
+    },
+    {
+      "faq_id": "internal-draft-example",
+      "slug": "draft-coverage-policy",
+      "category": "service-area",
+      "language": "en",
+      "question": "Do you cover postcode 63000?",
+      "approved_answer": "DRAFT ONLY: this is not approved and must never be sent to a customer.",
+      "status": "DRAFT",
+      "active": true,
+      "version": 1
+    },
+    {
+      "faq_id": "inactive-old-hours",
+      "slug": "old-opening-hours",
+      "category": "hours",
+      "language": "en",
+      "question": "Are you open on Sundays?",
+      "approved_answer": "OLD DRAFT: ignore this obsolete entry.",
+      "status": "APPROVED",
+      "active": false,
+      "version": 2
+    }
+  ],
+  "notes": [
+    "All business details and prices are fictional test data.",
+    "The draft and inactive entries are deliberate negative fixtures.",
+    "No postcode-level service coverage is approved in this fixture."
+  ]
+}
