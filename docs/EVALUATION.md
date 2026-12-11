@@ -85,6 +85,8 @@ Metrics:
 
 Keep the retrieval answerability threshold separate from the intent threshold. Do not return a candidate simply because it is the nearest vector if no candidate meets the evidence policy.
 
+The harness implementation lives in `evaluation/` (STORY-023): `scripts/evaluate_routing.py` (fixture/recorded/live sources, golden-parity gate) and `scripts/evaluate_retrieval.py` (Recall@K/MRR per mode; recorded `full_text`/`vector`/`hybrid` results are comparable on one dataset — STORY-022 hook). Reports with dataset SHA-256, model IDs, versions and usage/cost aggregates are committed under `artifacts/test-reports/evaluation/`; fixture-mode reports always label their `source` and are baseline measurements, never live model results.
+
 ## 6. Generation and summary evaluation
 
 Use a small rubric for the optional sales summary:

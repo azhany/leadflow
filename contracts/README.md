@@ -27,6 +27,11 @@ first implementation before any external consumer existed; the only producer
   (`faq_key`, optional `faq_entry_id`/`faq_version` evidence revalidation,
   model/provider/policy/score/decision metadata); `SEND_FAQ_REPLY` requires
   `faq_key`; `RECORD_IGNORED` replaces the never-implemented `NO_ACTION`.
+- `faq-search/v1` response gained an optional `diagnostics` block (STORY-022,
+  backward-compatible): `requested_mode`, `effective_mode`, `vector_available`,
+  `fused`, `notes` — no customer text or PII. `mode=hybrid` degrades to
+  full-text with diagnostics while no vector retriever exists; `mode=vector`
+  alone is rejected (422) until STORY-021.
 
 Idempotency keys: inbound = provider event ID; outbound reply = conversation + source event + action type; handoff = triggering event ID.
 

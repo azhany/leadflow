@@ -80,6 +80,8 @@ Refer to [`../../../TESTING.md`](../../../TESTING.md) for the detailed test spec
 
 Record important discoveries, deviations or unresolved questions here. Do not silently change an architecture boundary; use the decision log.
 
+**Carried over (2026-12-11, DEC-BL-010):** deferred within Sprint 4 as an explicit `COULD` stretch carry-over. Reasons: (1) the Sprint 4 plan allows skipping it when the benchmark shows no gain — the committed retrieval benchmark shows full-text R@3 = 1.0 on the five-entry approved corpus; (2) CI and Compose PostgreSQL images do not ship pgvector and Docker verification is unavailable in the current environment; (3) DEC-BL-003 frames embeddings as optional. The STORY-022 hybrid machinery (DEC-BL-009) leaves the insertion point ready: implement a `FaqRetriever` for vectors honouring the normalized evidence-scale contract, gate it behind `FAQ_VECTOR_ENABLED`, and `mode=hybrid` fusion activates without endpoint changes. Required when picked up: dimension-matched `baai/bge-m3` (1024) embeddings, `faq_embeddings` table storing `embedding_model_id`/`faq_version`/`embedded_at` with unique (faq_id, version, model), re-embed command on model change, never mixing models/dimensions, FTS fallback on outage (RAG-005..017).
+
 ## Completion evidence
 
 - Pull request / commit:

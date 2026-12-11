@@ -93,8 +93,9 @@ class InternalContextController extends Controller
 
         $mode = $validated['mode'] ?? 'full_text';
 
-        // Vector/hybrid retrieval lands with STORY-021/022; fail closed
-        // instead of silently degrading to full-text.
+        // Vector-alone retrieval requires the STORY-021 vector retriever;
+        // fail closed instead of silently pretending to be vector search.
+        // Hybrid degrades to full-text with diagnostics (STORY-022 AC-03).
         if (! $retrieval->supportsMode($mode)) {
             return response()->json(['error' => 'mode_not_supported', 'mode' => $mode], 422);
         }
@@ -110,6 +111,7 @@ class InternalContextController extends Controller
             query: $validated['query'],
             language: $language,
             limit: isset($validated['limit']) ? (int) $validated['limit'] : null,
+            mode: $mode,
         );
 
         return response()->json($outcome->toArray());

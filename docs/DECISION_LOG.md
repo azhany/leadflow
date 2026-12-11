@@ -75,3 +75,23 @@ Use this file when a product, architecture, scope or sequencing decision changes
   3. Keep the one measured false auto-reply (`ROUTE-036`, two-token query at the evidence threshold) as a documented, test-tracked gap rather than relabelling it; the harness reports it under the top safety metric.
   4. Evaluation reports are committed under `artifacts/test-reports/evaluation/` as versioned evidence (gitignore exception); fixture-mode reports always state their `source`.
 - **Consequences:** Golden parity is preserved (all 24 reviewed labels still pass in PHP, Go and the Python port). Policy precision improved without loosening any safety constraint; future threshold changes must come from harness measurements, recorded here and in `docs/EVALUATION.md`.
+
+### DEC-BL-009 — Hybrid retrieval degrades to full-text with diagnostics; fusion keeps the evidence scale
+
+- **Status:** Accepted
+- **Date:** 2026-12-11
+- **Context:** STORY-022 requires lexical+semantic candidate fusion (documented method, dedupe, deterministic tie-break, diagnostics) while STORY-021 (pgvector) is deferred. The endpoint must stay honest about what retrieval actually ran.
+- **Decision:**
+  1. `HybridCandidateMerger` implements Reciprocal Rank Fusion (RRF, `FAQ_RRF_K` default 60) over ranked source lists: dedupe by FAQ id, deterministic FAQ-key tie-break. Fusion decides ordering only; each candidate keeps its normalized 0..1 evidence score so the calibrated evidence threshold keeps its meaning (documented score-scale contract for the future vector retriever).
+  2. `mode=hybrid` with no vector retriever configured degrades to full-text and says so in a `diagnostics` block (`requested_mode`, `effective_mode`, `vector_available`, `fused`, `notes`) — STORY-022 AC-03. `mode=vector` alone is rejected (422) until STORY-021 wires a retriever. Diagnostics carry no customer text or PII.
+  3. Scope/approval filters stay upstream of fusion: retrievers apply business/language/approval/version filters before candidates reach the merger (AC-02).
+  4. The evaluation harness compares recorded `full_text`/`vector`/`hybrid` results on the same dataset (AC-04); baseline full-text runs offline by default.
+- **Consequences:** Full-text-only operation remains the guaranteed baseline (sprint guardrail). When STORY-021 lands, it supplies a vector retriever implementing the same evidence-scale contract and hybrid fusion activates without endpoint changes.
+
+### DEC-BL-010 — STORY-021 (pgvector embeddings) deferred within Sprint 4
+
+- **Status:** Accepted (carry-over)
+- **Date:** 2026-12-11
+- **Context:** STORY-021 is `COULD` (stretch). The Sprint 4 plan explicitly allows skipping it ("Skip if benchmark shows no gain — full-text is the guaranteed baseline"), and DEC-BL-003 already frames embeddings as optional. Practically: the CI and Compose PostgreSQL images do not ship the pgvector extension, Docker daemon access is unavailable in the current environment to verify a modified image locally, and the approved FAQ corpus is five entries — too small for semantic retrieval to demonstrate a measurable gain over the calibrated full-text baseline (retrieval benchmark: R@3 = 1.0).
+- **Decision:** Defer STORY-021 with the FTS baseline as the production retrieval path. The hybrid machinery (DEC-BL-009) leaves a clean insertion point: a vector retriever implementing the evidence-scale contract activates `mode=hybrid` fusion when `FAQ_VECTOR_ENABLED` and a pgvector-capable image are available. If a future corpus/benchmark shows gain, implement with: dimension-matched `baai/bge-m3` (1024), `faq_embeddings` table with `embedding_model_id`/`faq_version`/`embedded_at`, unique (faq_id, version, model), never mixing models/dimensions, re-embed command on model change.
+- **Consequences:** Sprint 4 exit criterion "optional vector retrieval stores model/version/dimension metadata" is carried over with this reason; all MUST/SHOULD Sprint 4 outcomes (STORY-020, 022, 023) are delivered. No retrieval claim beyond full-text is made anywhere in docs or reports.

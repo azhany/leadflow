@@ -17,10 +17,16 @@
 
 return [
 
-    // Retrieval mode requested by callers. Only 'full_text' is implemented
-    // until the optional vector path lands (STORY-021/022); 'vector' and
-    // 'hybrid' are rejected by the endpoint until then.
+    // Retrieval mode requested by callers. 'full_text' is the guaranteed
+    // baseline; 'hybrid' fuses full-text with the vector retriever when one
+    // is configured (STORY-022) and degrades to full-text with diagnostics
+    // otherwise; 'vector' alone requires the STORY-021 vector retriever.
     'mode' => env('FAQ_RETRIEVAL_MODE', 'full_text'),
+
+    'hybrid' => [
+        // Reciprocal-rank fusion constant (standard value 60).
+        'rrf_k' => (int) env('FAQ_RRF_K', 60),
+    ],
 
     // Minimum normalized evidence score (query-token overlap with the
     // question + approved answer) required for an automatic reply.

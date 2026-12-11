@@ -10,6 +10,7 @@ class FaqSearchOutcome
 {
     /**
      * @param  list<FaqCandidateResult>  $candidates
+     * @param  array<string, mixed>  $diagnostics  retrieval diagnostics (no customer text / PII)
      */
     public function __construct(
         public readonly string $businessId,
@@ -17,6 +18,7 @@ class FaqSearchOutcome
         public readonly int $latencyMs,
         public readonly array $candidates,
         public readonly EvidenceAssessment $evidence,
+        public readonly array $diagnostics = [],
     ) {}
 
     /**
@@ -30,6 +32,7 @@ class FaqSearchOutcome
             'mode' => $this->mode,
             'latency_ms' => $this->latencyMs,
             'evidence' => $this->evidence->toArray(),
+            'diagnostics' => $this->diagnostics,
             'candidates' => array_map(fn (FaqCandidateResult $c) => $c->toArray(), $this->candidates),
         ];
     }

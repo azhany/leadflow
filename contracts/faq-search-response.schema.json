@@ -11,6 +11,19 @@
     "business_id": { "type": "string", "minLength": 1, "maxLength": 64 },
     "mode": { "type": "string", "enum": ["full_text", "vector", "hybrid"] },
     "latency_ms": { "type": "integer", "minimum": 0 },
+    "diagnostics": {
+      "type": "object",
+      "description": "Retrieval diagnostics without customer text or PII (STORY-022).",
+      "additionalProperties": false,
+      "required": ["requested_mode", "effective_mode", "vector_available", "fused"],
+      "properties": {
+        "requested_mode": { "type": "string", "enum": ["full_text", "vector", "hybrid"] },
+        "effective_mode": { "type": "string", "enum": ["full_text", "vector", "hybrid"] },
+        "vector_available": { "type": "boolean" },
+        "fused": { "type": "boolean" },
+        "notes": { "type": "array", "items": { "type": "string", "maxLength": 128 } }
+      }
+    },
     "evidence": {
       "type": "object",
       "additionalProperties": false,

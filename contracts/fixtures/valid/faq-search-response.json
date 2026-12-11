@@ -3,6 +3,13 @@
   "business_id": "biz-seri-bersih-demo",
   "mode": "full_text",
   "latency_ms": 12,
+  "diagnostics": {
+    "requested_mode": "full_text",
+    "effective_mode": "full_text",
+    "vector_available": false,
+    "fused": false,
+    "notes": []
+  },
   "evidence": {
     "sufficient": true,
     "threshold": 0.5,
