@@ -33,6 +33,8 @@ class InternalActionsController extends Controller
             action: $data['action'],
             reason: $data['reason'] ?? null,
             faqKey: $data['faq_key'] ?? null,
+            faqId: $data['faq_entry_id'] ?? null,
+            faqVersion: isset($data['faq_version']) ? (int) $data['faq_version'] : null,
             summary: $data['summary'] ?? null,
             suggestedNextAction: $data['suggested_next_action'] ?? null,
             expectedConversationVersion: isset($data['expected_conversation_version']) ? (int) $data['expected_conversation_version'] : null,

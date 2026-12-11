@@ -1,0 +1,7 @@
+{
+  "schema_version": "faq-search/v1",
+  "business_id": "biz-seri-bersih-demo",
+  "query": "are you open on saturdays",
+  "mode": "full_text",
+  "limit": 5
+}

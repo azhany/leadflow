@@ -23,6 +23,8 @@ class ActionCommitRequest extends FormRequest
             'action' => ['required', 'string', 'in:'.ActionProposal::SEND_FAQ_REPLY.','.ActionProposal::CREATE_HANDOFF.','.ActionProposal::RECORD_IGNORED],
             'reason' => ['nullable', 'string', 'max:64'],
             'faq_key' => ['nullable', 'string', 'max:128'],
+            'faq_entry_id' => ['nullable', 'string', 'max:64'],
+            'faq_version' => ['nullable', 'integer', 'min:1'],
             'summary' => ['nullable', 'string', 'max:4000'],
             'suggested_next_action' => ['nullable', 'string', 'max:1000'],
             'model' => ['nullable', 'string', 'max:128'],

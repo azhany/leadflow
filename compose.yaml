@@ -93,6 +93,12 @@ services:
       RABBITMQ_PASSWORD_FILE: /run/secrets/rabbitmq_admin_password
       SIMULATED_WEBHOOK_SECRET_FILE: /run/secrets/webhook_signing_secret
       INTERNAL_SERVICE_TOKEN_FILE: /run/secrets/internal_service_token
+      # Evidence-gated FAQ retrieval (STORY-020). Thresholds are
+      # configuration; calibrate via evaluation/ before relying on them.
+      FAQ_RETRIEVAL_MODE: ${FAQ_RETRIEVAL_MODE:-full_text}
+      FAQ_EVIDENCE_THRESHOLD: ${FAQ_EVIDENCE_THRESHOLD:-0.5}
+      FAQ_TIE_MARGIN: ${FAQ_TIE_MARGIN:-0.05}
+      FAQ_SEARCH_LIMIT: ${FAQ_SEARCH_LIMIT:-5}
       LOG_LEVEL: ${LOG_LEVEL:-info}
     secrets:
       - db_app_password
@@ -132,6 +138,7 @@ services:
       AI_MAX_RETRIES: ${AI_MAX_RETRIES:-2}
       FAQ_VECTOR_ENABLED: ${FAQ_VECTOR_ENABLED:-false}
       FAQ_RETRIEVAL_MODE: ${FAQ_RETRIEVAL_MODE:-full_text}
+      FAQ_SEARCH_LIMIT: ${FAQ_SEARCH_LIMIT:-5}
       OTEL_SERVICE_NAME: ${OTEL_SERVICE_NAME:-lead-agent-worker}
       LOG_LEVEL: ${LOG_LEVEL:-info}
     secrets:

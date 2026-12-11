@@ -47,3 +47,19 @@ Use this file when a product, architecture, scope or sequencing decision changes
 - **Context:** The `rabbitmq` image only creates the default user from `RABBITMQ_DEFAULT_USER/PASS`; provisioning separate vhost-scoped publisher and consumer identities locally requires custom init plumbing that does not exist yet. `docs/SECURITY.md` §2 requires per-service credentials outside local dev.
 - **Decision:** Local Compose wires the local admin account as publisher+consumer via file-mounted `RABBITMQ_ADMIN_PASSWORD`. Staging/prod provision separate `leadflow_publisher` / `leadflow_consumer` users on a dedicated vhost, injected from Infisical (see `docs/SECURITY.md` §9). Separate local users are introduced when the broker-user bootstrap exists (with STORY-012 or deployment work).
 - **Consequences:** Local-only credential sharing is accepted risk for throwaway environments; no local credential is committed or reused anywhere else.
+
+### DEC-BL-006 — Evidence-gated retrieval keeps one driver-independent evidence score
+
+- **Status:** Accepted
+- **Date:** 2026-12-11
+- **Context:** STORY-020 requires PostgreSQL full-text retrieval with a calibrated evidence threshold and tie/conflict policy. ts_rank scores are driver-specific and not comparable with a calibrated 0–1 threshold; unit/feature tests run on SQLite while CI and Compose run PostgreSQL.
+- **Decision:** PostgreSQL FTS (`to_tsvector('english', …)` generated column + GIN index, `websearch_to_tsquery`) gates the candidate set on PostgreSQL; the evidence score itself is the driver-independent normalized token overlap (same bilingual normalization as the deterministic routing policy). If FTS yields no candidates, a lexical scan is used as a fail-safe; the threshold, tie-margin and duplicate-content policy in `FaqSearchService` are the only gates to an automatic reply. The worker additionally restricts retrieval to `ms` content when high-precision Malay markers are detected (FAQ-005 fail-closed); otherwise both languages compete and the policy's language preference decides.
+- **Consequences:** Thresholds mean the same thing on every driver and stay configurable (`FAQ_EVIDENCE_THRESHOLD`, `FAQ_TIE_MARGIN`, `FAQ_SEARCH_LIMIT`). FTS quirks can never silently zero out recall, and retrieval never fabricates answer text.
+
+### DEC-BL-007 — faq-search/v1 and action-commit/v1 finalised pre-release (STORY-020)
+
+- **Status:** Accepted
+- **Date:** 2026-12-11
+- **Context:** The STORY-003 contract sketches predated the implementations. The shipped `/internal/v1/faq/search` returned an unranked full list that did not match `faq-search/v1`, and `action-commit/v1` omitted implemented proposal fields (`faq_key`, model/provider/score/decision metadata) while listing a never-implemented `NO_ACTION`.
+- **Decision:** Finalise both schemas against the implementation without a version bump: the only producer (Go worker) and consumer (Laravel) were updated in the same change and no external consumer exists. `faq-search/v1` is now event-scoped (`event_id` required; `business_id` an optional cross-check) and carries the `evidence` sufficiency verdict plus per-candidate `faq_key`/`version`. `action-commit/v1` adds optional `faq_entry_id`/`faq_version` so Laravel can reject stale FAQ evidence at commit (AC-04); `RECORD_IGNORED` replaces `NO_ACTION`. Recorded in `contracts/README.md`.
+- **Consequences:** Contract, implementation, fixtures and worker DTOs agree from STORY-020 onward; future changes must follow the documented compatibility policy (bump on breaking).

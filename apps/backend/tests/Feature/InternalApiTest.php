@@ -70,22 +70,58 @@ it('returns bounded conversation context for an authorised worker', function () 
         ->assertJsonCount(1, 'history');
 });
 
-it('faq search returns only active approved candidates scoped to the event business', function () {
+it('faq search returns only active approved candidates scoped to the event business (FAQ-002, FAQ-004)', function () {
     $event = internalWebhook($this, 'evt-int-0003');
 
     FaqEntry::query()->where('status', 'approved')->update(['active' => false]);
 
     $this->withHeaders(internalHeaders())
-        ->postJson('/api/internal/v1/faq/search', ['event_id' => $event->getKey(), 'query' => 'hours'])
+        ->postJson('/api/internal/v1/faq/search', ['event_id' => $event->getKey(), 'query' => 'open saturday'])
         ->assertOk()
-        ->assertJsonCount(0, 'candidates');
+        ->assertJsonCount(0, 'candidates')
+        ->assertJsonPath('evidence.sufficient', false)
+        ->assertJsonPath('evidence.reason', 'no_candidates');
 
     app(FaqFixtureImporter::class)->import('/home/azhany/www/leadflow/testdata/faq-fixture.json');
 
-    $this->withHeaders(internalHeaders())
-        ->postJson('/api/internal/v1/faq/search', ['event_id' => $event->getKey(), 'query' => 'hours'])
+    $response = $this->withHeaders(internalHeaders())
+        ->postJson('/api/internal/v1/faq/search', ['event_id' => $event->getKey(), 'query' => 'Are you open on Saturdays?'])
         ->assertOk()
-        ->assertJsonCount(5, 'candidates');
+        ->assertJsonPath('schema_version', 'faq-search/v1')
+        ->assertJsonPath('business_id', $event->business_id)
+        ->assertJsonPath('evidence.sufficient', true);
+
+    $best = $response->json('candidates.0');
+    expect($best['faq_key'])->toBe('hours-saturday')
+        ->and($best['matched_by'])->toBe('full_text')
+        ->and($best['version'])->toBeGreaterThanOrEqual(1)
+        ->and($best['answer'])->toBe('We are open Monday to Saturday, 9:00 AM to 5:00 PM. We are closed on Sundays.');
+});
+
+it('faq search rejects a business id that does not match the event (AC-01)', function () {
+    $event = internalWebhook($this, 'evt-int-0003b');
+
+    $this->withHeaders(internalHeaders())
+        ->postJson('/api/internal/v1/faq/search', [
+            'event_id' => $event->getKey(),
+            'business_id' => 'biz-other-tenant',
+            'query' => 'open saturday',
+        ])
+        ->assertStatus(422)
+        ->assertJsonPath('error', 'business_mismatch');
+});
+
+it('faq search fails closed on unsupported retrieval modes', function () {
+    $event = internalWebhook($this, 'evt-int-0003c');
+
+    $this->withHeaders(internalHeaders())
+        ->postJson('/api/internal/v1/faq/search', [
+            'event_id' => $event->getKey(),
+            'query' => 'open saturday',
+            'mode' => 'vector',
+        ])
+        ->assertStatus(422)
+        ->assertJsonPath('error', 'mode_not_supported');
 });
 
 it('commits a proposed FAQ reply and replays idempotently', function () {

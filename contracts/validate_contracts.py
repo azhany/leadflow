@@ -23,6 +23,7 @@ FIXTURE_TO_SCHEMA = {
     "internal-context-response.json": "internal-context-response.schema.json",
     "faq-search-request.json": "faq-search-request.schema.json",
     "faq-search-bad-params.json": "faq-search-request.schema.json",
+    "faq-search-missing-event-id.json": "faq-search-request.schema.json",
     "faq-search-response.json": "faq-search-response.schema.json",
     "action-commit-faq-reply.json": "action-commit-request.schema.json",
     "action-commit-handoff.json": "action-commit-request.schema.json",

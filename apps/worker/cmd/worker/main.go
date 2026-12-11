@@ -62,6 +62,8 @@ func run() error {
 			IntentConfidence: cfg.Thresholds.IntentConfidence,
 			RequiresHuman:    cfg.Thresholds.RequiresHuman,
 		},
+		RetrievalMode: cfg.Retrieval.Mode,
+		SearchLimit:   cfg.Retrieval.Limit,
 	})
 	log.Info("decision provider configured", "provider", cfg.DecisionProvider, "model", cfg.OpenRouter.DecisionsModel, "summary_model_set", chatClient != nil)
 

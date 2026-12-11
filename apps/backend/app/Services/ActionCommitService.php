@@ -150,11 +150,25 @@ class ActionCommitService
                 ? null
                 : FaqEntry::query()->activeApproved($locked->business_id)->where('faq_key', $proposal->faqKey)->first();
 
-            if ($faq !== null) {
+            $staleEvidence = $faq !== null
+                && (($proposal->faqId !== null && $proposal->faqId !== (string) $faq->getKey())
+                    || ($proposal->faqVersion !== null && $proposal->faqVersion !== $faq->version));
+
+            if ($faq !== null && ! $staleEvidence) {
                 return $this->commitFaqReply($locked, $lockedEvent, $faq, $proposal, $latencyMs);
             }
 
-            // Proposed FAQ no longer approved/active: fail closed to a handoff.
+            // Proposed FAQ no longer approved/active, or its evidence changed
+            // since retrieval (deactivated/edited mid-flight): fail closed to
+            // a handoff — never reply from stale evidence (STORY-020 AC-04).
+            AuditEvent::record('internal_api', (string) $locked->getKey(), 'action.faq_evidence_rejected', null, [
+                'faq_key' => $proposal->faqKey,
+                'faq_entry_id' => $proposal->faqId,
+                'proposed_faq_version' => $proposal->faqVersion,
+                'current_faq_version' => $faq?->version,
+                'faq_still_approved_active' => $faq !== null,
+            ], ['source_event_id' => $lockedEvent->provider_event_id]);
+
             $proposal = new ActionProposal(
                 action: ActionProposal::CREATE_HANDOFF,
                 reason: 'UNSUPPORTED_QUESTION',
@@ -164,7 +178,7 @@ class ActionCommitService
                 provider: $proposal->provider,
                 policyVersion: $proposal->policyVersion,
                 score: $proposal->score,
-                decisionReason: 'faq_no_longer_approved',
+                decisionReason: $faq === null ? 'faq_no_longer_approved' : 'faq_evidence_stale',
             );
         }
 
@@ -192,7 +206,11 @@ class ActionCommitService
             'body' => $faq->approved_answer,
             'status' => 'committed',
             'faq_entry_id' => $faq->getKey(),
-            'metadata' => ['faq_key' => $faq->faq_key, 'policy_version' => $proposal->policyVersion],
+            'metadata' => [
+                'faq_key' => $faq->faq_key,
+                'faq_version' => $faq->version,
+                'policy_version' => $proposal->policyVersion,
+            ],
         ]);
 
         $locked->version = $locked->version + 1;

@@ -48,15 +48,22 @@ type Options struct {
 	Decisions        *decisions.Client
 	Chat             *chat.Client
 	Thresholds       policy.ModelThresholds
+	// RetrievalMode is the FAQ retrieval mode requested from the control
+	// plane ("full_text" until STORY-021/022 land vector/hybrid).
+	RetrievalMode string
+	// SearchLimit bounds FAQ candidates per search (1-10).
+	SearchLimit int
 }
 
 type Orchestrator struct {
-	client     *laravel.Client
-	log        Logger
-	chat       *chat.Client
-	decisions  *decisions.Client
-	thresholds policy.ModelThresholds
-	provider   string
+	client        *laravel.Client
+	log           Logger
+	chat          *chat.Client
+	decisions     *decisions.Client
+	thresholds    policy.ModelThresholds
+	provider      string
+	retrievalMode string
+	searchLimit   int
 }
 
 // New wires the orchestrator from explicit options.
@@ -64,13 +71,21 @@ func New(client *laravel.Client, log Logger, opts Options) *Orchestrator {
 	if opts.Thresholds.IntentConfidence == 0 && opts.Thresholds.RequiresHuman == 0 {
 		opts.Thresholds = policy.DefaultThresholds
 	}
+	if opts.RetrievalMode == "" {
+		opts.RetrievalMode = "full_text"
+	}
+	if opts.SearchLimit <= 0 || opts.SearchLimit > 10 {
+		opts.SearchLimit = 5
+	}
 	return &Orchestrator{
-		client:     client,
-		log:        log,
-		chat:       opts.Chat,
-		decisions:  opts.Decisions,
-		thresholds: opts.Thresholds,
-		provider:   opts.DecisionProvider,
+		client:        client,
+		log:           log,
+		chat:          opts.Chat,
+		decisions:     opts.Decisions,
+		thresholds:    opts.Thresholds,
+		provider:      opts.DecisionProvider,
+		retrievalMode: opts.RetrievalMode,
+		searchLimit:   opts.SearchLimit,
 	}
 }
 
@@ -113,7 +128,24 @@ func (o *Orchestrator) Handle(ctx context.Context, d consumer.Delivery) error {
 		return o.commitIgnored(ctx, conversationID, eventID, ctxReq)
 	}
 
-	candidates, err := o.client.SearchFAQ(ctx, eventID, latest)
+	// Malay markers are a high-precision signal: when present, restrict
+	// retrieval to approved ms content so an ms enquiry is never answered
+	// from another language's corpus (FAQ-005 fails closed below threshold).
+	// Weak/absent detection leaves both languages available and lets the
+	// evidence threshold plus policy language preference decide.
+	languageHint := ""
+	if policy.PrefersMalay(latest) {
+		languageHint = "ms"
+	}
+
+	search, err := o.client.SearchFAQ(ctx, laravel.FAQSearchRequest{
+		EventID:    eventID,
+		BusinessID: ctxReq.Event.BusinessID,
+		Query:      latest,
+		Language:   languageHint,
+		Mode:       o.retrievalMode,
+		Limit:      o.searchLimit,
+	})
 	if err != nil {
 		var apiErr *laravel.APIError
 		if errors.As(err, &apiErr) && apiErr.Status >= 400 && apiErr.Status < 500 {
@@ -122,17 +154,35 @@ func (o *Orchestrator) Handle(ctx context.Context, d consumer.Delivery) error {
 		return consumer.RetryableError{Reason: "faq_search: " + err.Error()}
 	}
 
-	faqs := make([]policy.FAQCandidate, 0, len(candidates.Candidates))
-	for _, c := range candidates.Candidates {
+	faqs := make([]policy.FAQCandidate, 0, len(search.Candidates))
+	for _, c := range search.Candidates {
 		faqs = append(faqs, policy.FAQCandidate{
 			FAQKey:         c.FAQKey,
 			Language:       c.Language,
 			Question:       c.Question,
-			ApprovedAnswer: c.ApprovedAnswer,
+			ApprovedAnswer: c.Answer,
 		})
 	}
 
 	outcome, decisionMeta := o.decide(ctx, ctxReq, latest, faqs, d.Attempts)
+
+	// Evidence gate (STORY-020): the control plane's retrieval verdict is
+	// authoritative for whether approved FAQ evidence supports a reply. An
+	// insufficient/tied/ambiguous result fails closed to a handoff even when
+	// the local policy would auto-reply.
+	if outcome.Outcome == policy.OutcomeAutoReply && !search.Evidence.Sufficient {
+		log("retrieval evidence insufficient; failing closed to handoff",
+			"evidence_reason", search.Evidence.Reason,
+			"best_score", search.Evidence.BestScore,
+			"threshold", search.Evidence.Threshold,
+			"ambiguous", search.Evidence.Ambiguous)
+		outcome = policy.Outcome{
+			Outcome:       policy.OutcomeSalesHandoff,
+			Reason:        "unsupported_question",
+			Score:         search.Evidence.BestScore,
+			PolicyVersion: outcome.PolicyVersion,
+		}
+	}
 
 	version := ctxReq.Conversation.Version
 	proposal := laravel.ActionProposal{
@@ -149,6 +199,16 @@ func (o *Orchestrator) Handle(ctx context.Context, d consumer.Delivery) error {
 		proposal.Action = laravel.ActionSendFAQReply
 		proposal.FAQKey = outcome.FAQKey
 		proposal.Reason = outcome.Reason
+		// Carry the retrieval evidence identity (STORY-020 AC-04): the
+		// control plane revalidates FAQ approval, id and version inside the
+		// commit transaction and rejects stale evidence.
+		for _, c := range search.Candidates {
+			if c.FAQKey == outcome.FAQKey {
+				proposal.FAQID = c.ID
+				proposal.FAQVersion = c.Version
+				break
+			}
+		}
 	} else {
 		reason := handoffReason(outcome.Reason)
 		history := make([]summary.Message, 0, len(ctxReq.History))

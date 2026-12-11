@@ -25,12 +25,14 @@ type fakeLaravel struct {
 	owner         string
 	version       int64
 	faqs          []map[string]any
+	evidence      map[string]any
 	commitResult  map[string]any
 	commitStatus  int
 	commitCalls   int
 	lastProposal  map[string]any
 	contextStatus int
 	faqStatus     int
+	lastSearchReq map[string]any
 }
 
 func newFakeLaravel(t *testing.T) *fakeLaravel {
@@ -43,14 +45,18 @@ func newFakeLaravel(t *testing.T) *fakeLaravel {
 		commitResult:  map[string]any{"result": "committed", "action": "SEND_FAQ_REPLY"},
 		contextStatus: http.StatusOK,
 		faqStatus:     http.StatusOK,
+		evidence:      map[string]any{"sufficient": true, "threshold": 0.5, "best_score": 1.0, "ambiguous": false, "reason": nil},
 		faqs: []map[string]any{
 			{
-				"id":              "faq-1",
-				"faq_key":         "hours-saturday",
-				"question":        "Are you open on Saturdays?",
-				"approved_answer": "We are open Monday to Saturday, 9:00 AM to 5:00 PM. We are closed on Sundays.",
-				"language":        "en",
-				"version":         1,
+				"faq_id":     "018f0a3c-7b2d-7c20-9e8f-5a6b7c8d9e01",
+				"faq_key":    "hours-saturday",
+				"slug":       "opening-hours",
+				"version":    1,
+				"language":   "en",
+				"question":   "Are you open on Saturdays?",
+				"answer":     "We are open Monday to Saturday, 9:00 AM to 5:00 PM. We are closed on Sundays.",
+				"score":      1.0,
+				"matched_by": "full_text",
 			},
 		},
 	}
@@ -118,9 +124,18 @@ func (f *fakeLaravel) handlerWithHistory(history []map[string]any, faqs []map[st
 			http.Error(w, `{"error":"boom"}`, f.faqStatus)
 			return
 		}
+		body, _ := io.ReadAll(r.Body)
+		var req map[string]any
+		_ = json.Unmarshal(body, &req)
+		f.mu.Lock()
+		f.lastSearchReq = req
+		f.mu.Unlock()
 		writeJSON(w, http.StatusOK, map[string]any{
 			"schema_version": "faq-search/v1",
 			"business_id":    "biz-demo",
+			"mode":           "full_text",
+			"latency_ms":     3,
+			"evidence":       f.evidence,
 			"candidates":     faqs,
 		})
 	})
@@ -378,6 +393,85 @@ func TestModelPathBookingHandoff(t *testing.T) {
 	}
 	if dm["input_tokens"] == nil {
 		t.Fatalf("usage tokens missing: %v", dm)
+	}
+}
+
+// STORY-020: the control plane's evidence verdict is authoritative; an
+// insufficient retrieval result fails closed even for routine FAQ wording.
+func TestInsufficientEvidenceForcesHandoff(t *testing.T) {
+	fake := newFakeLaravel(t)
+	fake.evidence = map[string]any{"sufficient": false, "threshold": 0.5, "best_score": 0.2, "ambiguous": false, "reason": "below_threshold"}
+	fake.commitResult = map[string]any{"result": "committed", "action": "CREATE_HANDOFF"}
+	srv := httptest.NewServer(fake.handler())
+	defer srv.Close()
+
+	o := newOrchestrator(t, srv)
+	if err := o.Handle(context.Background(), testDelivery("prov-ev-1")); err != nil {
+		t.Fatalf("handle: %v", err)
+	}
+
+	p := fake.proposalSnapshot()
+	if p["action"] != laravel.ActionCreateHandoff {
+		t.Fatalf("expected CREATE_HANDOFF, got %v", p["action"])
+	}
+	if p["reason"] != "UNSUPPORTED_QUESTION" {
+		t.Fatalf("expected UNSUPPORTED_QUESTION, got %v", p["reason"])
+	}
+}
+
+// STORY-020 AC-04: the proposal carries the FAQ identity + version observed
+// at retrieval time so Laravel can reject stale evidence at commit.
+func TestProposalCarriesFAQEvidenceMetadata(t *testing.T) {
+	fake := newFakeLaravel(t)
+	srv := httptest.NewServer(fake.handler())
+	defer srv.Close()
+
+	o := newOrchestrator(t, srv)
+	if err := o.Handle(context.Background(), testDelivery("prov-ev-2")); err != nil {
+		t.Fatalf("handle: %v", err)
+	}
+
+	p := fake.proposalSnapshot()
+	if p["action"] != laravel.ActionSendFAQReply {
+		t.Fatalf("expected SEND_FAQ_REPLY, got %v", p["action"])
+	}
+	if p["faq_entry_id"] != "018f0a3c-7b2d-7c20-9e8f-5a6b7c8d9e01" {
+		t.Fatalf("expected faq_entry_id from retrieval, got %v", p["faq_entry_id"])
+	}
+	if v, ok := p["faq_version"].(float64); !ok || v != 1 {
+		t.Fatalf("expected faq_version 1, got %v", p["faq_version"])
+	}
+}
+
+// The search request is event-scoped: business_id is derived from context
+// and Malay wording restricts retrieval to approved ms content.
+func TestSearchRequestCarriesScopeAndLanguageHint(t *testing.T) {
+	fake := newFakeLaravel(t)
+	srv := httptest.NewServer(fake.handlerWithHistory([]map[string]any{
+		{"direction": "inbound", "body": "Sabtu buka ke?", "received_at": "2026-12-11T10:00:00+08:00"},
+	}, []map[string]any{}))
+	defer srv.Close()
+
+	o := newOrchestrator(t, srv)
+	if err := o.Handle(context.Background(), testDelivery("prov-ev-3")); err != nil {
+		t.Fatalf("handle: %v", err)
+	}
+
+	fake.mu.Lock()
+	req := fake.lastSearchReq
+	fake.mu.Unlock()
+
+	if req == nil {
+		t.Fatal("expected a faq search request")
+	}
+	if req["schema_version"] != "faq-search/v1" || req["business_id"] != "biz-demo" {
+		t.Fatalf("unexpected search request: %v", req)
+	}
+	if req["language"] != "ms" {
+		t.Fatalf("expected language hint ms for Malay wording, got %v", req)
+	}
+	if req["mode"] != "full_text" {
+		t.Fatalf("expected mode full_text, got %v", req)
 	}
 }
 

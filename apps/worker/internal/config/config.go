@@ -18,7 +18,15 @@ type Config struct {
 	OpenRouter       OpenRouter
 	DecisionProvider string
 	Thresholds       Thresholds
+	Retrieval        Retrieval
 	LogLevel         string
+}
+
+// Retrieval configures FAQ search against the control plane
+// (STORY-020). Only "full_text" is implemented until STORY-021/022.
+type Retrieval struct {
+	Mode  string
+	Limit int
 }
 
 type Thresholds struct {
@@ -105,6 +113,17 @@ func Load() (Config, error) {
 	if decisionProvider != "deterministic" && decisionProvider != "openrouter" {
 		return Config{}, fmt.Errorf("DECISION_PROVIDER must be deterministic|openrouter, got %q", decisionProvider)
 	}
+
+	retrievalMode := strings.ToLower(getenv("FAQ_RETRIEVAL_MODE", "full_text"))
+	if retrievalMode != "full_text" {
+		// vector/hybrid land with STORY-021/022; the control plane rejects
+		// them today, so refuse to start with an unsupported mode.
+		return Config{}, fmt.Errorf("FAQ_RETRIEVAL_MODE must be full_text until STORY-021/022, got %q", retrievalMode)
+	}
+	retrievalLimit := getenvInt("FAQ_SEARCH_LIMIT", 5)
+	if retrievalLimit < 1 || retrievalLimit > 10 {
+		return Config{}, fmt.Errorf("FAQ_SEARCH_LIMIT must be 1-10, got %d", retrievalLimit)
+	}
 	if decisionProvider == "openrouter" && openRouterKey == "" {
 		return Config{}, fmt.Errorf("DECISION_PROVIDER=openrouter requires OPENROUTER_API_KEY or OPENROUTER_API_KEY_FILE")
 	}
@@ -164,6 +183,10 @@ func Load() (Config, error) {
 		Thresholds: Thresholds{
 			IntentConfidence: getenvFloat("AI_DECISION_CONFIDENCE_THRESHOLD", 0.5),
 			RequiresHuman:    getenvFloat("AI_HUMAN_CONFIDENCE_THRESHOLD", 0.5),
+		},
+		Retrieval: Retrieval{
+			Mode:  retrievalMode,
+			Limit: retrievalLimit,
 		},
 		LogLevel: getenv("LOG_LEVEL", "info"),
 	}, nil

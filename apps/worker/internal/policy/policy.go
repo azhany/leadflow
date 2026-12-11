@@ -101,6 +101,12 @@ func Normalise(text string) []string {
 	return out
 }
 
+// PrefersMalay reports whether the text carries strong Malay markers.
+// Exported for the orchestrator's retrieval language hint (STORY-020).
+func PrefersMalay(text string) bool {
+	return prefersMalay(text)
+}
+
 func prefersMalay(text string) bool {
 	for _, raw := range strings.FieldsFunc(strings.ToLower(text), func(r rune) bool {
 		return !unicode.IsLetter(r) && !unicode.IsDigit(r)

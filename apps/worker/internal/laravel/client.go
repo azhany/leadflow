@@ -52,17 +52,48 @@ type Context struct {
 	History []HistoryEntry `json:"history"`
 }
 
+// FAQEvidence is the control plane's evidence-sufficiency verdict for one
+// retrieval query. Only Sufficient=true may accompany an automatic reply;
+// anything else fails closed to a sales handoff (STORY-020).
+type FAQEvidence struct {
+	Sufficient bool    `json:"sufficient"`
+	Threshold  float64 `json:"threshold"`
+	BestScore  float64 `json:"best_score"`
+	Ambiguous  bool    `json:"ambiguous"`
+	Reason     string  `json:"reason"`
+}
+
+type FAQCandidate struct {
+	ID        string  `json:"faq_id"`
+	FAQKey    string  `json:"faq_key"`
+	Slug      string  `json:"slug"`
+	Version   int     `json:"version"`
+	Language  string  `json:"language"`
+	Question  string  `json:"question"`
+	Answer    string  `json:"answer"`
+	Score     float64 `json:"score"`
+	MatchedBy string  `json:"matched_by"`
+}
+
 type FAQCandidates struct {
-	SchemaVersion string `json:"schema_version"`
-	BusinessID    string `json:"business_id"`
-	Candidates    []struct {
-		ID             string `json:"id"`
-		FAQKey         string `json:"faq_key"`
-		Question       string `json:"question"`
-		ApprovedAnswer string `json:"approved_answer"`
-		Language       string `json:"language"`
-		Version        int    `json:"version"`
-	} `json:"candidates"`
+	SchemaVersion string         `json:"schema_version"`
+	BusinessID    string         `json:"business_id"`
+	Mode          string         `json:"mode"`
+	LatencyMs     int64          `json:"latency_ms"`
+	Evidence      FAQEvidence    `json:"evidence"`
+	Candidates    []FAQCandidate `json:"candidates"`
+}
+
+// FAQSearchRequest is the worker-side shape of POST /internal/v1/faq/search.
+// business_id is derived from the event context and sent as a cross-check;
+// the server remains the authority on business scope.
+type FAQSearchRequest struct {
+	EventID    string
+	BusinessID string
+	Query      string
+	Language   string // "en"|"ms" or "" for no single-language filter
+	Mode       string // "full_text" (vector/hybrid pending STORY-021/022)
+	Limit      int
 }
 
 type DecisionMeta struct {
@@ -84,6 +115,8 @@ type ActionProposal struct {
 	Action                      string        `json:"action"`
 	Reason                      string        `json:"reason,omitempty"`
 	FAQKey                      string        `json:"faq_key,omitempty"`
+	FAQID                       string        `json:"faq_entry_id,omitempty"`
+	FAQVersion                  int           `json:"faq_version,omitempty"`
 	Summary                     string        `json:"summary,omitempty"`
 	SuggestedNextAction         string        `json:"suggested_next_action,omitempty"`
 	Model                       string        `json:"model,omitempty"`
@@ -140,11 +173,29 @@ func (c *Client) GetContext(ctx context.Context, eventID string) (*Context, erro
 	return &out, nil
 }
 
-func (c *Client) SearchFAQ(ctx context.Context, eventID, query string) (*FAQCandidates, error) {
-	body := map[string]any{"event_id": eventID, "query": query}
+func (c *Client) SearchFAQ(ctx context.Context, req FAQSearchRequest) (*FAQCandidates, error) {
+	body := map[string]any{
+		"schema_version": SchemaFAQ,
+		"event_id":       req.EventID,
+		"business_id":    req.BusinessID,
+		"query":          req.Query,
+	}
+	if req.Language != "" {
+		body["language"] = req.Language
+	}
+	if req.Mode != "" {
+		body["mode"] = req.Mode
+	}
+	if req.Limit > 0 {
+		body["limit"] = req.Limit
+	}
+
 	var out FAQCandidates
 	if err := c.do(ctx, http.MethodPost, "/internal/v1/faq/search", body, &out); err != nil {
 		return nil, err
+	}
+	if out.SchemaVersion != "" && out.SchemaVersion != SchemaFAQ {
+		return nil, fmt.Errorf("faq search: unsupported schema_version %q", out.SchemaVersion)
 	}
 	return &out, nil
 }

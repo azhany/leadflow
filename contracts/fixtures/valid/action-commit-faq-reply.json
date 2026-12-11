@@ -3,5 +3,11 @@
   "source_event_id": "018f0a3c-7b2d-7c1d-9e8f-5a6b7c8d9e0f",
   "expected_conversation_version": 1,
   "action": "SEND_FAQ_REPLY",
-  "faq_entry_id": "018f0a3c-7b2d-7c20-9e8f-5a6b7c8d9e0f"
+  "faq_key": "hours-saturday",
+  "faq_entry_id": "018f0a3c-7b2d-7c20-9e8f-5a6b7c8d9e0f",
+  "faq_version": 1,
+  "model": "deterministic",
+  "provider": "none",
+  "policy_version": "deterministic-policy/v1",
+  "score": 1.0
 }

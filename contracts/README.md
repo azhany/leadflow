@@ -11,6 +11,23 @@ Machine-readable contracts shared by the simulated channel, Laravel and the Go w
 
 Compatibility policy: changes are classified backward-compatible or breaking; breaking changes bump the schema version and are documented here. Internal endpoints reject payloads that fail validation before any business side effect is committed.
 
+### Pre-release clarifications (STORY-020, 2026-12-11)
+
+The `faq-search/v1` and `action-commit/v1` schemas were finalised against the
+first implementation before any external consumer existed; the only producer
+(Go worker) was updated in the same change, so no version bump was required:
+
+- `faq-search/v1` request is event-scoped: `event_id` is required and the
+  server derives business scope from the inbound event; `business_id` is an
+  optional cross-check. Response adds the `evidence` block (sufficiency
+  verdict, threshold, tie/ambiguity flags) and per-candidate `faq_key`.
+  `mode=vector|hybrid` are contract-valid but rejected (422) until
+  STORY-021/022.
+- `action-commit/v1` request now describes the implemented proposal fields
+  (`faq_key`, optional `faq_entry_id`/`faq_version` evidence revalidation,
+  model/provider/policy/score/decision metadata); `SEND_FAQ_REPLY` requires
+  `faq_key`; `RECORD_IGNORED` replaces the never-implemented `NO_ACTION`.
+
 Idempotency keys: inbound = provider event ID; outbound reply = conversation + source event + action type; handoff = triggering event ID.
 
 Correlation IDs carried everywhere: `trace_id`, `event_id`, `conversation_id`, `message_id`, `worker_attempt`.

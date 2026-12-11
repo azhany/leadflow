@@ -4,9 +4,9 @@ namespace App\Http\Controllers\Internal;
 
 use App\Http\Controllers\Controller;
 use App\Models\Conversation;
-use App\Models\FaqEntry;
 use App\Models\InboundEvent;
 use App\Models\Message;
+use App\Services\Retrieval\FaqSearchService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -65,12 +65,20 @@ class InternalContextController extends Controller
         ]);
     }
 
-    public function faqSearch(Request $request): JsonResponse
+    /**
+     * Evidence-gated FAQ retrieval (STORY-020). The business scope is
+     * derived from the inbound event server-side; a client-supplied
+     * business_id is only accepted as a cross-check, never as authority.
+     */
+    public function faqSearch(Request $request, FaqSearchService $retrieval): JsonResponse
     {
         $validated = $request->validate([
             'event_id' => ['required', 'string', 'max:64'],
+            'business_id' => ['nullable', 'string', 'max:64'],
             'query' => ['required', 'string', 'min:1', 'max:1000'],
-            'language' => ['nullable', 'string', 'in:en,ms'],
+            'language' => ['nullable', 'string', 'in:en,ms,mixed,unknown'],
+            'mode' => ['nullable', 'string', 'in:full_text,vector,hybrid'],
+            'limit' => ['nullable', 'integer', 'min:1', 'max:10'],
         ]);
 
         $event = $this->findEvent($validated['event_id']);
@@ -79,22 +87,32 @@ class InternalContextController extends Controller
             return response()->json(['error' => 'event_not_found'], 404);
         }
 
-        $query = FaqEntry::query()->activeApproved($event->business_id, $validated['language'] ?? null);
+        if (($validated['business_id'] ?? null) !== null && $validated['business_id'] !== $event->business_id) {
+            return response()->json(['error' => 'business_mismatch'], 422);
+        }
 
-        $faqs = $query->limit(100)->get()->map(fn (FaqEntry $faq) => [
-            'id' => $faq->getKey(),
-            'faq_key' => $faq->faq_key,
-            'question' => $faq->question,
-            'approved_answer' => $faq->approved_answer,
-            'language' => $faq->language,
-            'version' => $faq->version,
-        ])->all();
+        $mode = $validated['mode'] ?? 'full_text';
 
-        return response()->json([
-            'schema_version' => 'faq-search/v1',
-            'business_id' => $event->business_id,
-            'candidates' => $faqs,
-        ]);
+        // Vector/hybrid retrieval lands with STORY-021/022; fail closed
+        // instead of silently degrading to full-text.
+        if (! $retrieval->supportsMode($mode)) {
+            return response()->json(['error' => 'mode_not_supported', 'mode' => $mode], 422);
+        }
+
+        // 'mixed'/'unknown' mean no single-language filter; relevance and the
+        // evidence threshold decide (FAQ-005 stays fail-closed below it).
+        $language = in_array($validated['language'] ?? null, ['en', 'ms'], true)
+            ? $validated['language']
+            : null;
+
+        $outcome = $retrieval->search(
+            businessId: (string) $event->business_id,
+            query: $validated['query'],
+            language: $language,
+            limit: isset($validated['limit']) ? (int) $validated['limit'] : null,
+        );
+
+        return response()->json($outcome->toArray());
     }
 
     private function findEvent(string $eventId): ?InboundEvent

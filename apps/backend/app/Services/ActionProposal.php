@@ -19,6 +19,8 @@ class ActionProposal
         public readonly string $action,
         public readonly ?string $reason = null,
         public readonly ?string $faqKey = null,
+        public readonly ?string $faqId = null,
+        public readonly ?int $faqVersion = null,
         public readonly ?string $summary = null,
         public readonly ?string $suggestedNextAction = null,
         public readonly ?int $expectedConversationVersion = null,

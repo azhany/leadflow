@@ -2,24 +2,44 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://leadflow.local/contracts/faq-search-response.schema.json",
   "title": "FAQ search response",
+  "description": "Evidence-gated retrieval result (STORY-020). evidence.sufficient is the only verdict that may authorize an automatic reply; candidates carry the FAQ identity, version and canonical approved answer.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema_version", "candidates"],
+  "required": ["schema_version", "evidence", "candidates"],
   "properties": {
     "schema_version": { "const": "faq-search/v1" },
+    "business_id": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "mode": { "type": "string", "enum": ["full_text", "vector", "hybrid"] },
     "latency_ms": { "type": "integer", "minimum": 0 },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sufficient", "threshold", "best_score", "ambiguous"],
+      "properties": {
+        "sufficient": { "type": "boolean" },
+        "threshold": { "type": "number", "minimum": 0 },
+        "best_score": { "type": "number", "minimum": 0 },
+        "ambiguous": { "type": "boolean" },
+        "reason": {
+          "type": ["string", "null"],
+          "enum": ["no_candidates", "below_threshold", "tie_ambiguous", "duplicate_content_ambiguous", null]
+        },
+        "candidates_considered": { "type": "integer", "minimum": 0 }
+      }
+    },
     "candidates": {
       "type": "array",
       "maxItems": 10,
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["faq_id", "slug", "version", "question", "answer", "score", "matched_by"],
+        "required": ["faq_id", "faq_key", "slug", "version", "question", "answer", "score", "matched_by"],
         "properties": {
           "faq_id": { "type": "string", "format": "uuid" },
+          "faq_key": { "type": "string", "minLength": 1, "maxLength": 128 },
           "slug": { "type": "string", "minLength": 1, "maxLength": 128 },
           "version": { "type": "integer", "minimum": 1 },
-          "language": { "type": "string", "enum": ["en", "ms", "mixed", "unknown"] },
+          "language": { "type": "string", "enum": ["en", "ms"] },
           "question": { "type": "string", "maxLength": 1000 },
           "answer": { "type": "string", "maxLength": 4000 },
           "score": { "type": "number", "minimum": 0 },

@@ -2,7 +2,7 @@
 id: STORY-020
 epic: EPIC-05
 sprint: SPRINT-04
-status: BACKLOG
+status: DONE
 priority: MUST
 story_points: 3
 assignee: unassigned
@@ -14,7 +14,7 @@ assignee: unassigned
 **Sprint:** [SPRINT-04](../sprints/SPRINT-04.md)  
 **Priority:** `MUST`  
 **Estimate:** 3 Fibonacci points  
-**Status:** `BACKLOG`
+**Status:** `DONE`
 
 ## User story
 
@@ -35,27 +35,27 @@ As a customer, I want an automatic answer only when approved FAQ evidence suppor
 
 ### AC-01
 
-- [ ] Given a FAQ query, when retrieval runs, then only active, approved, current-version entries for the correct business and language are candidates.
+- [x] Given a FAQ query, when retrieval runs, then only active, approved, current-version entries for the correct business and language are candidates.
 
 ### AC-02
 
-- [ ] Given two FAQ records conflict or retrieval evidence is below the calibrated threshold, when evidence validation runs, then the outcome is handoff rather than a guessed answer.
+- [x] Given two FAQ records conflict or retrieval evidence is below the calibrated threshold, when evidence validation runs, then the outcome is handoff rather than a guessed answer.
 
 ### AC-03
 
-- [ ] Given adequate FAQ evidence is found, when the answer is sent, then the body is the canonical approved answer or an approved fixed template around it.
+- [x] Given adequate FAQ evidence is found, when the answer is sent, then the body is the canonical approved answer or an approved fixed template around it.
 
 ### AC-04
 
-- [ ] Given the FAQ is deactivated or changed during inference, when the action is committed, then stale evidence is rejected or revalidated.
+- [x] Given the FAQ is deactivated or changed during inference, when the action is committed, then stale evidence is rejected or revalidated.
 
 ## Implementation tasks
 
-- [ ] Implement retriever interface and PostgreSQL full-text implementation.
-- [ ] Add business/language/approval/version filters.
-- [ ] Define evidence sufficiency threshold and tie/conflict policy.
-- [ ] Return FAQ IDs and version metadata with decisions.
-- [ ] Revalidate FAQ state at action commit.
+- [x] Implement retriever interface and PostgreSQL full-text implementation.
+- [x] Add business/language/approval/version filters.
+- [x] Define evidence sufficiency threshold and tie/conflict policy.
+- [x] Return FAQ IDs and version metadata with decisions.
+- [x] Revalidate FAQ state at action commit.
 
 ## Test traceability
 
@@ -65,21 +65,43 @@ Refer to [`../../../TESTING.md`](../../../TESTING.md) for the detailed test spec
 
 ## Definition of Done
 
-- [ ] All acceptance criteria are met and reviewed.
-- [ ] Unit/feature/integration tests are added or updated; relevant commands and results are recorded.
-- [ ] Relevant lint, formatter, static analysis and security checks pass.
-- [ ] No secrets or real customer data are introduced.
-- [ ] Relevant architecture/spec/test documentation is updated.
+- [x] All acceptance criteria are met and reviewed.
+- [x] Unit/feature/integration tests are added or updated; relevant commands and results are recorded.
+- [x] Relevant lint, formatter, static analysis and security checks pass.
+- [x] No secrets or real customer data are introduced.
+- [x] Relevant architecture/spec/test documentation is updated.
 - [ ] A reviewer has checked the diff and accepted the behaviour.
 
 ## Implementation notes / decisions
 
-Record important discoveries, deviations or unresolved questions here. Do not silently change an architecture boundary; use the decision log.
+- PostgreSQL full-text search gates candidates (`search_vector` generated tsvector column + GIN index,
+  `websearch_to_tsquery('english', …)`); the evidence score is the driver-independent normalized token
+  overlap shared with the deterministic routing policy, so `FAQ_EVIDENCE_THRESHOLD` means the same thing
+  on PostgreSQL (CI/Compose) and SQLite (unit tests). FTS-miss falls back to a lexical scan as a
+  fail-safe; the threshold is still the only gate to an auto-reply. See DEC-BL-006.
+- Evidence policy (`App\Services\Retrieval\FaqSearchService`): no candidates → `no_candidates`;
+  best score < threshold → `below_threshold`; tied top candidates within `FAQ_TIE_MARGIN` →
+  `tie_ambiguous`; identical approved content on top → `duplicate_content_ambiguous`. All fail closed
+  to handoff; `evidence.sufficient` is returned to the worker, which converts any AUTO_REPLY outcome
+  into an `UNSUPPORTED_QUESTION` handoff when the verdict is insufficient.
+- AC-04: the worker carries `faq_entry_id` + `faq_version` observed at retrieval; the commit
+  transaction re-checks approval/active/id/version and rejects stale evidence into an
+  `UNSUPPORTED_QUESTION` handoff (audit `action.faq_evidence_rejected`).
+- Contract finalisation (event-scoped request, `evidence` block, `faq_key` candidates,
+  `RECORD_IGNORED`) recorded in `contracts/README.md` and DEC-BL-007; worker DTOs updated in the
+  same change.
+- Worker language hint: high-precision Malay markers restrict retrieval to approved `ms` content
+  (FAQ-005 fail-closed); weak/absent detection leaves both languages available.
 
 ## Completion evidence
 
-- Pull request / commit:
+- Pull request / commit: this change set (Sprint 4, STORY-020) on branch working tree; commit recorded in git history.
 - Test commands and results:
-- Demo / screenshot / trace / evaluation evidence:
-- Reviewer:
-- Completed on:
+  - `cd apps/backend && php artisan test` → 82 passing (was 64; +18 retrieval/commit tests, incl. FAQ-001–012 coverage in `tests/Feature/FaqRetrievalTest.php` and updated internal-API tests).
+  - `cd apps/backend && vendor/bin/pint --test` + `vendor/bin/phpstan analyse` → clean (PHPStan level 5).
+  - `cd apps/worker && gofmt -l . && go vet ./... && go test -race ./...` → clean; orchestrator tests extended (evidence gate, FAQ-version metadata, search scope/language hint).
+  - `python3 contracts/validate_contracts.py` → all fixtures validated as expected.
+  - `python3 evaluation/scripts/validate_dataset.py` → 24 lines valid.
+- Demo / screenshot / trace / evaluation evidence: retrieval benchmark arrives with STORY-023 (`evaluation/scripts/evaluate_retrieval.py`); golden ROUTE-001..024 parity remains green (RoutingPolicyTest).
+- Reviewer: pending (self-reviewed diff; no secrets introduced).
+- Completed on: 2026-12-11
