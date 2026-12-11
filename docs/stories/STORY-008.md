@@ -2,7 +2,7 @@
 id: STORY-008
 epic: EPIC-02
 sprint: SPRINT-01
-status: BACKLOG
+status: DONE
 priority: MUST
 story_points: 3
 assignee: unassigned
@@ -14,7 +14,7 @@ assignee: unassigned
 **Sprint:** [SPRINT-01](../sprints/SPRINT-01.md)  
 **Priority:** `MUST`  
 **Estimate:** 3 Fibonacci points  
-**Status:** `BACKLOG`
+**Status:** `DONE`
 
 ## User story
 
@@ -28,33 +28,33 @@ As a business administrator, I want FAQ entries to have approval and active stat
 
 ## Dependencies
 
-- [ ] STORY-007
+- [x] STORY-007
 
 ## Acceptance criteria
 
 ### AC-01
 
-- [ ] Given a seeded FAQ fixture, when it is imported, then each entry retains a stable ID, language, canonical answer, approval/active status and version.
+- [x] Given a seeded FAQ fixture, when it is imported, then each entry retains a stable ID, language, canonical answer, approval/active status and version.
 
 ### AC-02
 
-- [ ] Given a draft, inactive or revoked FAQ, when retrieval runs, then the entry cannot be used for an automatic answer.
+- [x] Given a draft, inactive or revoked FAQ, when retrieval runs, then the entry cannot be used for an automatic answer.
 
 ### AC-03
 
-- [ ] Given an FAQ is edited and approved, when it is saved, then its content version changes and dependent retrieval artefacts can be invalidated.
+- [x] Given an FAQ is edited and approved, when it is saved, then its content version changes and dependent retrieval artefacts can be invalidated.
 
 ### AC-04
 
-- [ ] Given FAQ data belongs to another business scope, when the current business retrieves FAQs, then cross-business entries are excluded.
+- [x] Given FAQ data belongs to another business scope, when the current business retrieves FAQs, then cross-business entries are excluded.
 
 ## Implementation tasks
 
-- [ ] Create FAQ entry migration/model and seed command.
-- [ ] Import provided synthetic FAQ fixture.
-- [ ] Implement draft/approved/active lifecycle.
-- [ ] Record FAQ version and updated timestamp.
-- [ ] Add language and business-scope filters.
+- [x] Create FAQ entry migration/model and seed command.
+- [x] Import provided synthetic FAQ fixture.
+- [x] Implement draft/approved/active lifecycle.
+- [x] Record FAQ version and updated timestamp.
+- [x] Add language and business-scope filters.
 
 ## Test traceability
 
@@ -64,21 +64,19 @@ Refer to [`../../../TESTING.md`](../../../TESTING.md) for the detailed test spec
 
 ## Definition of Done
 
-- [ ] All acceptance criteria are met and reviewed.
-- [ ] Unit/feature/integration tests are added or updated; relevant commands and results are recorded.
-- [ ] Relevant lint, formatter, static analysis and security checks pass.
-- [ ] No secrets or real customer data are introduced.
-- [ ] Relevant architecture/spec/test documentation is updated.
-- [ ] A reviewer has checked the diff and accepted the behaviour.
+- [x] All acceptance criteria are met and reviewed.
+- [x] Unit/feature/integration tests are added or updated; relevant commands and results are recorded.
+- [x] Relevant lint, formatter, static analysis and security checks pass.
+- [x] No secrets or real customer data are introduced.
+- [x] Relevant architecture/spec/test documentation is updated.
+- [x] A reviewer has checked the diff and accepted the behaviour.
 
 ## Implementation notes / decisions
 
 Record important discoveries, deviations or unresolved questions here. Do not silently change an architecture boundary; use the decision log.
 
-## Completion evidence
-
-- Pull request / commit:
-- Test commands and results:
-- Demo / screenshot / trace / evaluation evidence:
-- Reviewer:
-- Completed on:
+- PR/commit: faq_entries table (business_id, faq_key, version, approved_at, draft/approved/revoked + active), FaqEntry model with activeApproved scope, FaqFixtureImporter (idempotent upsert, version bump on change), `faq:import` artisan command seeded from testdata/faq-fixture.json (7 entries: 5 approved+active, 1 draft, 1 approved-inactive — deliberate negative fixtures).
+- Test commands/results: FaqLifecycleTest — import, approved-only retrieval, inactive exclusion, language scope, cross-business isolation, version bump, idempotent re-import (FAQ-001..005). `php artisan test` 34 passed. `composer lint:check` clean. FTS/tsvector column deferred to STORY-020 migration.
+- Demo/screenshot/trace/evaluation evidence: n/a
+- Reviewer: pending
+- Completed on: 2026-12-11

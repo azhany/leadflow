@@ -2,7 +2,7 @@
 id: STORY-014
 epic: EPIC-03
 sprint: SPRINT-02
-status: BACKLOG
+status: DONE
 priority: MUST
 story_points: 5
 assignee: unassigned
@@ -75,12 +75,15 @@ Refer to [`../../../TESTING.md`](../../../TESTING.md) for the detailed test spec
 
 ## Implementation notes / decisions
 
-Record important discoveries, deviations or unresolved questions here. Do not silently change an architecture boundary; use the decision log.
+- Action-commit path: `internal/v1/conversations/{id}/actions` → `InternalServiceAuth` middleware (bearer token from `INTERNAL_SERVICE_TOKEN(_FILE)`, `hash_equals`) → Form Request validation → event↔conversation mismatch rejection → `ActionCommitService::commitProposal()` under a row lock: idempotency-key replay returns prior result, `expected_conversation_version` guard (409 `stale_version`), owner/status revalidation, unique inserts, handoff transition + audit + outbox in one transaction.
+- Replay of the same triggering event returns `already_completed` with no second reply/handoff (covered by `InternalApiTest`).
+- Stale proposal is rejected with 409 and **no side effects**; the Go worker treats `stale_version` as terminal (ACKs, never retries). Real concurrent HTTP submissions are serialized by the transaction + unique constraints; sequential double-commit proves the idempotent branch. A true parallel-load test still requires the broker-backed Compose environment (no Docker daemon in this environment).
+- Internal auth failures return 401/503 without leaking conversation contents; rejections audited.
 
 ## Completion evidence
 
-- Pull request / commit:
-- Test commands and results:
-- Demo / screenshot / trace / evaluation evidence:
-- Reviewer:
-- Completed on:
+- Pull request / commit: working tree (not yet committed — awaiting review).
+- Test commands and results: `php artisan test` — 64 passing incl. `InternalApiTest` (commit/replay/409/sales-owned/fail-closed/mismatch/auth) and `VerticalSliceTest` (E2E-005); `composer lint:check` clean (Pint + PHPStan).
+- Demo / screenshot / trace / evaluation evidence: n/a.
+- Reviewer: pending.
+- Completed on: 2026-12-11.

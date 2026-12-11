@@ -90,7 +90,28 @@ Use synthetic data for the case study. Pin the model and, where possible, provid
 7. Remove the compromised secret from history/artifacts where possible; do not assume Git history deletion invalidates the key.
 8. Record incident timeline and corrective action.
 
-## 8. Security acceptance criteria
+## 8. Infisical provisioning convention (leadflow)
+
+- Project `leadflow` with environments `dev`, `staging`, `prod`; secret paths per service: `/apps/backend`, `/apps/worker`, `/apps/frontend` (empty by contract), `/ci/staging`.
+- Machine identities: `leadflow-dev` (developer-controlled, local only), `leadflow-ci-staging` (GitHub OIDC, restricted to repository `azhany/leadflow`, ref `main`, GitHub Environment `staging`), `leadflow-staging-runtime` (read-only on `/apps/*` in staging). Production identities are separate and are not provisioned until a production decision is made.
+- Secret names match `.env.example` exactly (`APP_KEY`, `DB_PASSWORD`, `OPENROUTER_API_KEY`, `INTERNAL_SERVICE_TOKEN`, `SIMULATED_WEBHOOK_SECRET`, `RABBITMQ_PUBLISHER_PASSWORD`, `RABBITMQ_CONSUMER_PASSWORD`). Only scope/value differs per environment.
+- Injection: Infisical Agent (or CLI) renders required values to host files under a root-owned `0700` directory (tmpfs where practical). `compose.yaml` mounts individual files read-only into only the services that need them, exactly as already wired for local `runtime-secrets/` (gitignored). No service receives the whole directory.
+- CI: `pr.yml` requires zero secrets by design. `deploy-staging.yml` (STORY-028) authenticates to Infisical via GitHub OIDC; no Infisical token is stored in GitHub. If OIDC is unavailable in the chosen setup, use a narrowly scoped Environment secret and rotate it at least every 90 days.
+- RabbitMQ: staging/prod provision separate publisher (Laravel) and consumer (worker) users with vhost-scoped permissions. Local dev intentionally uses the admin account (see DECISION_LOG `DEC-BL-005`).
+- Rehearsal: rotate `INTERNAL_SERVICE_TOKEN` in staging quarterly by following §7 with a synthetic smoke test afterwards; record the run in `artifacts/test-reports/`.
+
+## 9. Verifying the injection path locally
+
+```sh
+scripts/gen-local-secrets.sh   # throws away nothing; generates local-only material
+docker compose up -d
+docker compose exec worker sh -c 'test -f /run/secrets/openrouter_api_key && test -f /run/secrets/internal_service_token && echo worker-secrets-ok'
+docker compose exec backend sh -c 'test -f /run/secrets/db_app_password && echo backend-secrets-ok'
+```
+
+No service is granted a secret it does not consume; the frontend receives none by construction.
+
+## 10. Security acceptance criteria
 
 - [ ] No real secrets in Git history or tracked files.
 - [ ] Gitleaks or equivalent passes.

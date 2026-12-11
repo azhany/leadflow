@@ -1,0 +1,3 @@
+# artifacts/test-reports — generated evidence
+
+Versioned, sanitised test and evaluation evidence (test summaries, confusion matrices, retrieval benchmarks, smoke output, scan summaries). Never commit secrets, PII or raw traces. Generated files are git-ignored except this placeholder.

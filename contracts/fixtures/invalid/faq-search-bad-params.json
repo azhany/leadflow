@@ -1,0 +1,7 @@
+{
+  "schema_version": "faq-search/v1",
+  "business_id": "zentechnica-cleaning-demo",
+  "query": "",
+  "mode": "vector",
+  "limit": 999
+}

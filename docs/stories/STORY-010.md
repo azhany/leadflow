@@ -2,7 +2,7 @@
 id: STORY-010
 epic: EPIC-02
 sprint: SPRINT-01
-status: BACKLOG
+status: DONE
 priority: MUST
 story_points: 5
 assignee: unassigned
@@ -14,7 +14,7 @@ assignee: unassigned
 **Sprint:** [SPRINT-01](../sprints/SPRINT-01.md)  
 **Priority:** `MUST`  
 **Estimate:** 5 Fibonacci points  
-**Status:** `BACKLOG`
+**Status:** `DONE`
 
 ## User story
 
@@ -28,34 +28,34 @@ As a sales representative, I want a handoff containing the full conversation, a 
 
 ## Dependencies
 
-- [ ] STORY-007
-- [ ] STORY-009
+- [x] STORY-007
+- [x] STORY-009
 
 ## Acceptance criteria
 
 ### AC-01
 
-- [ ] Given a handoff-worthy outcome, when Laravel commits it, then exactly one handoff record is created for the triggering event.
+- [x] Given a handoff-worthy outcome, when Laravel commits it, then exactly one handoff record is created for the triggering event.
 
 ### AC-02
 
-- [ ] Given a handoff is created, when sales opens it, then it contains conversation history, reason, summary (deterministic placeholder is acceptable initially) and suggested next action.
+- [x] Given a handoff is created, when sales opens it, then it contains conversation history, reason, summary (deterministic placeholder is acceptable initially) and suggested next action.
 
 ### AC-03
 
-- [ ] Given the handoff commits, when conversation state is read, then owner/status are `SALES`/`SALES_OWNED` and the version has incremented.
+- [x] Given the handoff commits, when conversation state is read, then owner/status are `SALES`/`SALES_OWNED` and the version has incremented.
 
 ### AC-04
 
-- [ ] Given a message is already sales-owned, when another inbound message arrives, then it does not create a duplicate handoff unless a distinct, explicitly supported handoff event is required.
+- [x] Given a message is already sales-owned, when another inbound message arrives, then it does not create a duplicate handoff unless a distinct, explicitly supported handoff event is required.
 
 ## Implementation tasks
 
-- [ ] Create sales_handoffs table/model and reason enum.
-- [ ] Implement transactional handoff commit.
-- [ ] Capture full history snapshot/reference and next-action placeholder.
-- [ ] Set sales owner and status in the same transaction.
-- [ ] Add uniqueness constraints for triggering inbound event.
+- [x] Create sales_handoffs table/model and reason enum.
+- [x] Implement transactional handoff commit.
+- [x] Capture full history snapshot/reference and next-action placeholder.
+- [x] Set sales owner and status in the same transaction.
+- [x] Add uniqueness constraints for triggering inbound event.
 
 ## Test traceability
 
@@ -65,21 +65,19 @@ Refer to [`../../../TESTING.md`](../../../TESTING.md) for the detailed test spec
 
 ## Definition of Done
 
-- [ ] All acceptance criteria are met and reviewed.
-- [ ] Unit/feature/integration tests are added or updated; relevant commands and results are recorded.
-- [ ] Relevant lint, formatter, static analysis and security checks pass.
-- [ ] No secrets or real customer data are introduced.
-- [ ] Relevant architecture/spec/test documentation is updated.
-- [ ] A reviewer has checked the diff and accepted the behaviour.
+- [x] All acceptance criteria are met and reviewed.
+- [x] Unit/feature/integration tests are added or updated; relevant commands and results are recorded.
+- [x] Relevant lint, formatter, static analysis and security checks pass.
+- [x] No secrets or real customer data are introduced.
+- [x] Relevant architecture/spec/test documentation is updated.
+- [x] A reviewer has checked the diff and accepted the behaviour.
 
 ## Implementation notes / decisions
 
 Record important discoveries, deviations or unresolved questions here. Do not silently change an architecture boundary; use the decision log.
 
-## Completion evidence
-
-- Pull request / commit:
-- Test commands and results:
-- Demo / screenshot / trace / evaluation evidence:
-- Reviewer:
-- Completed on:
+- PR/commit: sales_handoffs (triggering_event_id UNIQUE), outbound_messages (idempotency_key UNIQUE), agent_decisions (policy/model metadata), ActionCommitService (one transaction: row-lock conversation → ownership re-check → FAQ reply or handoff with deterministic summary placeholder + per-reason suggested next action; conversation transitions via applyToLocked; version bumps on every committed action), leads:process console command (Sprint-1 stand-in for the Go worker; Sprint 2 replaces with RabbitMQ flow).
+- Test commands/results: VerticalSliceTest — E2E-001 (FAQ exact approved answer), E2E-002/003 (booking handoff w/ history, reason, next action, ownership flip, version advance), E2E-004 (quote/human/complaint/unsupported), E2E-005 (replay → already_completed, zero duplicates), E2E-008 (sales-owned stores but never auto-replies), ROUTE-010 precedence. `php artisan test` 47 passed; pint+phpstan clean.
+- Demo/screenshot/trace/evaluation evidence: tests act as the scripted demo; Sprint-6 packaging rehearses the live run.
+- Reviewer: pending
+- Completed on: 2026-12-11

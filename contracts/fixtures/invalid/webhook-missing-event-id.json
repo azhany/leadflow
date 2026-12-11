@@ -1,0 +1,8 @@
+{
+  "schema_version": "webhook-event/v1",
+  "provider_message_id": "msg-no-event-id",
+  "channel": "simulated_whatsapp",
+  "received_at": "2026-12-11T02:00:00Z",
+  "conversation": { "customer_ref": "+60-12-0000001" },
+  "message": { "text": "hello" }
+}

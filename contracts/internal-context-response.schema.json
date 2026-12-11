@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://leadflow.local/contracts/internal-context-response.schema.json",
+  "title": "Internal processing-context response (GET /internal/v1/events/{eventId}/context)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "event", "conversation", "messages", "business"],
+  "properties": {
+    "schema_version": { "const": "internal-context/v1" },
+    "trace_id": { "type": "string", "minLength": 8, "maxLength": 64 },
+    "event": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "provider_event_id", "received_at"],
+      "properties": {
+        "id": { "type": "string", "format": "uuid" },
+        "provider_event_id": { "type": "string", "minLength": 8, "maxLength": 128 },
+        "received_at": { "type": "string", "format": "date-time" }
+      }
+    },
+    "conversation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "customer_ref", "status", "owner", "version"],
+      "properties": {
+        "id": { "type": "string", "format": "uuid" },
+        "customer_ref": { "type": "string", "minLength": 3, "maxLength": 64 },
+        "status": { "type": "string", "enum": ["OPEN", "SALES_OWNED", "CLOSED"] },
+        "owner": { "type": "string", "enum": ["BOT", "SALES"] },
+        "version": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "messages": {
+      "type": "array",
+      "maxItems": 50,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "direction", "body", "received_at"],
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "direction": { "type": "string", "enum": ["inbound", "outbound"] },
+          "body": { "type": "string", "maxLength": 4000 },
+          "received_at": { "type": "string", "format": "date-time" },
+          "source_event_id": { "type": ["string", "null"], "format": "uuid" }
+        }
+      }
+    },
+    "business": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "timezone"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "timezone": { "type": "string", "minLength": 1, "maxLength": 64 }
+      }
+    }
+  }
+}

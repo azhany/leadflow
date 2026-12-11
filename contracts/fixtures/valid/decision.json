@@ -1,0 +1,39 @@
+{
+  "schema_version": "decision/v1",
+  "requested_model": "typesafe/jev-1.14",
+  "returned_model": "typesafe/jev-1.14-2026-11-01",
+  "provider": "openrouter",
+  "request_id": "req-01JEXAMPLE00000000000000000",
+  "decision_schema_version": "leadflow-decision-questions/v1",
+  "latency_ms": 182,
+  "rationale": "Question asks about Saturday opening hours; matches approved hours FAQ.",
+  "usage": {
+    "prompt_tokens": 84,
+    "completion_tokens": 12,
+    "total_tokens": 96,
+    "cost": 0.000004
+  },
+  "answers": {
+    "intent": {
+      "type": "choice",
+      "value": "FAQ_QUERY",
+      "probabilities": {
+        "FAQ_QUERY": 0.93,
+        "BOOKING_REQUEST": 0.02,
+        "CUSTOM_QUOTE": 0.01,
+        "HUMAN_REQUEST": 0.01,
+        "COMPLAINT": 0.01,
+        "OTHER": 0.02
+      }
+    },
+    "requires_human": {
+      "type": "noul",
+      "value": false,
+      "probability": 0.94
+    },
+    "urgency": {
+      "type": "score",
+      "value": "LOW"
+    }
+  }
+}

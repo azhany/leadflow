@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://leadflow.local/contracts/faq-search-request.schema.json",
+  "title": "FAQ search request (POST /internal/v1/faq/search)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "business_id", "query", "mode", "limit"],
+  "properties": {
+    "schema_version": { "const": "faq-search/v1" },
+    "business_id": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "query": { "type": "string", "minLength": 1, "maxLength": 1000 },
+    "language": { "type": "string", "enum": ["en", "ms", "mixed", "unknown"] },
+    "mode": { "type": "string", "enum": ["full_text", "vector", "hybrid"] },
+    "limit": { "type": "integer", "minimum": 1, "maximum": 10 }
+  }
+}

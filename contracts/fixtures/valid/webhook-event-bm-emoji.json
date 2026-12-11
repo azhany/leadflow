@@ -1,0 +1,15 @@
+{
+  "schema_version": "webhook-event/v1",
+  "provider_event_id": "evt-2026-0002-bm000001",
+  "provider_message_id": "msg-2026-0002-bm01",
+  "channel": "simulated_messenger",
+  "received_at": "2026-12-11T02:01:00Z",
+  "conversation": {
+    "customer_ref": "+60-13-0000002"
+  },
+  "message": {
+    "text": "Salam, tuan ada servis cuci tingkap untuk rumah dua tingkat? 😊",
+    "language": "ms",
+    "content_type": "text"
+  }
+}

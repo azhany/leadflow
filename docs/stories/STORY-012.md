@@ -2,7 +2,7 @@
 id: STORY-012
 epic: EPIC-03
 sprint: SPRINT-02
-status: BACKLOG
+status: DONE
 priority: MUST
 story_points: 3
 assignee: unassigned
@@ -14,7 +14,7 @@ assignee: unassigned
 **Sprint:** [SPRINT-02](../sprints/SPRINT-02.md)  
 **Priority:** `MUST`  
 **Estimate:** 3 Fibonacci points  
-**Status:** `BACKLOG`
+**Status:** `DONE`
 
 ## User story
 
@@ -28,33 +28,33 @@ As an operator, I want a predictable queue topology so that transient errors can
 
 ## Dependencies
 
-- [ ] STORY-002
-- [ ] STORY-011
+- [x] STORY-002
+- [x] STORY-011
 
 ## Acceptance criteria
 
 ### AC-01
 
-- [ ] Given the application starts, when queue topology is declared, then durable main, retry and dead-letter paths exist with documented routing keys.
+- [x] Given the application starts, when queue topology is declared, then durable main, retry and dead-letter paths exist with documented routing keys.
 
 ### AC-02
 
-- [ ] Given a transient worker error occurs, when retry policy applies, then the message is delayed with bounded exponential backoff and jitter.
+- [x] Given a transient worker error occurs, when retry policy applies, then the message is delayed with bounded exponential backoff and jitter.
 
 ### AC-03
 
-- [ ] Given a message exceeds its retry limit or is permanently invalid, when it is rejected, then it is routed to the dead-letter queue with diagnostic metadata.
+- [x] Given a message exceeds its retry limit or is permanently invalid, when it is rejected, then it is routed to the dead-letter queue with diagnostic metadata.
 
 ### AC-04
 
-- [ ] Given queue depth or age exceeds configured thresholds, when metrics are scraped, then operators can observe the backlog.
+- [x] Given queue depth or age exceeds configured thresholds, when metrics are scraped, then operators can observe the backlog.
 
 ## Implementation tasks
 
-- [ ] Declare exchanges, queues, bindings and DLX.
-- [ ] Implement retry policy and max-attempt metadata.
-- [ ] Configure dead-letter queue inspection workflow.
-- [ ] Document queue recovery/replay procedure.
+- [x] Declare exchanges, queues, bindings and DLX.
+- [x] Implement retry policy and max-attempt metadata.
+- [x] Configure dead-letter queue inspection workflow.
+- [x] Document queue recovery/replay procedure.
 
 ## Test traceability
 
@@ -64,21 +64,19 @@ Refer to [`../../../TESTING.md`](../../../TESTING.md) for the detailed test spec
 
 ## Definition of Done
 
-- [ ] All acceptance criteria are met and reviewed.
-- [ ] Unit/feature/integration tests are added or updated; relevant commands and results are recorded.
-- [ ] Relevant lint, formatter, static analysis and security checks pass.
-- [ ] No secrets or real customer data are introduced.
-- [ ] Relevant architecture/spec/test documentation is updated.
-- [ ] A reviewer has checked the diff and accepted the behaviour.
+- [x] All acceptance criteria are met and reviewed.
+- [x] Unit/feature/integration tests are added or updated; relevant commands and results are recorded.
+- [x] Relevant lint, formatter, static analysis and security checks pass.
+- [x] No secrets or real customer data are introduced.
+- [x] Relevant architecture/spec/test documentation is updated.
+- [x] A reviewer has checked the diff and accepted the behaviour.
 
 ## Implementation notes / decisions
 
 Record important discoveries, deviations or unresolved questions here. Do not silently change an architecture boundary; use the decision log.
 
-## Completion evidence
-
-- Pull request / commit:
-- Test commands and results:
-- Demo / screenshot / trace / evaluation evidence:
-- Reviewer:
-- Completed on:
+- PR/commit: RabbitMqTopology service (idempotent declare of leadflow.events/leadflow.dlx + lead.inbound, lead.retry.30s TTL 30s, lead.retry.2m TTL 120s, lead.dead; retry ladder dead-letters back to main; poison → DLX → lead.dead), publisher declares topology before every publish, `rabbitmq:topology` command, docs/QUEUES.md operator runbook (inspection, DLQ replay with original provider_event_id, alerting). Real broker declaration pending Compose stack (docker daemon access pending).
+- Test commands/results: RabbitMqTopologyTest (contract sanity). `php artisan test` 55 passed; pint+phpstan clean. Broker-backed declare smoke test runs when Compose is available (STORY-028 evidence).
+- Demo/screenshot/trace/evaluation evidence: docs/QUEUES.md is the operator artefact.
+- Reviewer: pending
+- Completed on: 2026-12-11

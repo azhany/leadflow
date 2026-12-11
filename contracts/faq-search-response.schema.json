@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://leadflow.local/contracts/faq-search-response.schema.json",
+  "title": "FAQ search response",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "candidates"],
+  "properties": {
+    "schema_version": { "const": "faq-search/v1" },
+    "latency_ms": { "type": "integer", "minimum": 0 },
+    "candidates": {
+      "type": "array",
+      "maxItems": 10,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["faq_id", "slug", "version", "question", "answer", "score", "matched_by"],
+        "properties": {
+          "faq_id": { "type": "string", "format": "uuid" },
+          "slug": { "type": "string", "minLength": 1, "maxLength": 128 },
+          "version": { "type": "integer", "minimum": 1 },
+          "language": { "type": "string", "enum": ["en", "ms", "mixed", "unknown"] },
+          "question": { "type": "string", "maxLength": 1000 },
+          "answer": { "type": "string", "maxLength": 4000 },
+          "score": { "type": "number", "minimum": 0 },
+          "matched_by": { "type": "string", "enum": ["full_text", "vector", "hybrid"] }
+        }
+      }
+    }
+  }
+}

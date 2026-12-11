@@ -1,0 +1,157 @@
+# LeadFlow local + staging compose stack.
+# Secrets are file-mounted (runtime-secrets/, gitignored) — never stored in this file.
+# Local dev: run scripts/gen-local-secrets.sh first. Development and staging only;
+# production uses Infisical-provisioned identities (see docs/SECURITY.md, STORY-026).
+#
+# Default `docker compose up -d` starts infrastructure only (postgres, rabbitmq).
+# Add `--profile app` once apps/backend and apps/worker have been scaffolded.
+
+name: leadflow
+
+secrets:
+  db_password:
+    file: ./runtime-secrets/db_password
+  db_app_password:
+    file: ./runtime-secrets/db_app_password
+  rabbitmq_admin_password:
+    file: ./runtime-secrets/rabbitmq_admin_password
+  internal_service_token:
+    file: ./runtime-secrets/internal_service_token
+  webhook_signing_secret:
+    file: ./runtime-secrets/webhook_signing_secret
+  openrouter_api_key:
+    file: ./runtime-secrets/openrouter_api_key
+
+networks:
+  leadflow:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  rabbitmq_data:
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-lead_agent}
+      POSTGRES_USER: ${POSTGRES_USER:-lead_agent_admin}
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+      DB_APP_USER: ${DB_USERNAME:-lead_agent_app}
+    secrets:
+      - db_password
+      - db_app_password
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./scripts/postgres-init-dev.sh:/docker-entrypoint-initdb.d/10-app-role.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+    networks: [leadflow]
+    # No published ports: reach via `docker compose exec postgres psql ...`
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:-lead_agent_admin}
+      # Local dev uses the admin account; production provisions separate
+      # publisher/consumer identities via Infisical (docs/SECURITY.md).
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_ADMIN_PASSWORD:?Set RABBITMQ_ADMIN_PASSWORD via scripts/gen-local-secrets.sh}
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+    ports:
+      # Loopback-only management UI for local inspection (queues/DLQ). Not public.
+      - "127.0.0.1:15672:15672"
+    networks: [leadflow]
+
+  backend:
+    profiles: ["app"]
+    build:
+      context: ./apps/backend
+      dockerfile: Dockerfile
+    environment:
+      APP_ENV: ${APP_ENV:-local}
+      APP_URL: ${APP_URL:-http://localhost:8000}
+      APP_KEY: ${APP_KEY:?Set APP_KEY via scripts/gen-local-secrets.sh}
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_DATABASE: ${DB_DATABASE:-lead_agent}
+      DB_USERNAME: ${DB_USERNAME:-lead_agent_app}
+      DB_PASSWORD_FILE: /run/secrets/db_app_password
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USERNAME: ${RABBITMQ_DEFAULT_USER:-lead_agent_admin}
+      RABBITMQ_PASSWORD_FILE: /run/secrets/rabbitmq_admin_password
+      SIMULATED_WEBHOOK_SECRET_FILE: /run/secrets/webhook_signing_secret
+      INTERNAL_SERVICE_TOKEN_FILE: /run/secrets/internal_service_token
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    secrets:
+      - db_app_password
+      - rabbitmq_admin_password
+      - webhook_signing_secret
+      - internal_service_token
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8000:8000"
+    networks: [leadflow]
+
+  worker:
+    profiles: ["app"]
+    build:
+      context: ./apps/worker
+      dockerfile: Dockerfile
+    environment:
+      LARAVEL_INTERNAL_BASE_URL: http://backend:8000
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USERNAME: ${RABBITMQ_DEFAULT_USER:-lead_agent_admin}
+      RABBITMQ_PASSWORD_FILE: /run/secrets/rabbitmq_admin_password
+      INTERNAL_SERVICE_TOKEN_FILE: /run/secrets/internal_service_token
+      OPENROUTER_BASE_URL: ${OPENROUTER_BASE_URL:-https://openrouter.ai}
+      OPENROUTER_DECISIONS_MODEL: ${OPENROUTER_DECISIONS_MODEL:-typesafe/jev-1.14}
+      OPENROUTER_CHAT_MODEL: ${OPENROUTER_CHAT_MODEL:-REPLACE_WITH_PINNED_MODEL_ID}
+      OPENROUTER_EMBEDDING_MODEL: ${OPENROUTER_EMBEDDING_MODEL:-baai/bge-m3}
+      OPENROUTER_API_KEY_FILE: /run/secrets/openrouter_api_key
+      AI_DECISION_TIMEOUT: ${AI_DECISION_TIMEOUT:-5s}
+      AI_GENERATION_TIMEOUT: ${AI_GENERATION_TIMEOUT:-12s}
+      AI_EMBEDDING_TIMEOUT: ${AI_EMBEDDING_TIMEOUT:-5s}
+      AI_MAX_CONCURRENCY: ${AI_MAX_CONCURRENCY:-4}
+      AI_MAX_RETRIES: ${AI_MAX_RETRIES:-2}
+      FAQ_VECTOR_ENABLED: ${FAQ_VECTOR_ENABLED:-false}
+      FAQ_RETRIEVAL_MODE: ${FAQ_RETRIEVAL_MODE:-full_text}
+      OTEL_SERVICE_NAME: ${OTEL_SERVICE_NAME:-lead-agent-worker}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    secrets:
+      - rabbitmq_admin_password
+      - internal_service_token
+      - openrouter_api_key
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      backend:
+        condition: service_started
+    networks: [leadflow]
+
+  frontend:
+    profiles: ["app", "frontend"]
+    build:
+      context: ./apps/frontend
+      dockerfile: Dockerfile
+    ports:
+      - "127.0.0.1:5173:5173"
+    depends_on:
+      - backend
+    networks: [leadflow]

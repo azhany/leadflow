@@ -31,3 +31,19 @@ Use this file when a product, architecture, scope or sequencing decision changes
 - **Context:** A small FAQ can be handled by PostgreSQL full-text search; the case-study deployment requirement can be satisfied by a staging deployment, smoke test and rollback path.
 - **Decision:** Feature-flag embeddings and mark blue/green as `COULD`/stretch. Benchmark before enabling semantic retrieval. Implement staging delivery regardless.
 - **Consequences:** Keep full-text fallback and do not claim production readiness solely from optional infrastructure work.
+
+### DEC-BL-004 — User-space toolchain bootstrap; elevation deferred to owner
+
+- **Status:** Accepted
+- **Date:** 2026-12-11
+- **Context:** The host has no PHP, Go, Node, Composer or docker-compose plugin, and `azhany` is not in the `docker` group; `sudo` requires an interactive password. Network access works.
+- **Decision:** Install Go 1.27.5 (`~/.local/go`), Node 26.15.0 (`~/.local/node`) and a Python venv with `get-pip.py` in user space. System packages (`php-*`, `composer`, `docker-compose-v2`, `docker` group membership) are installed by the repository owner via one apt command. Until elevation happens, PHP/Laravel work is written but not executed locally; verification falls back to CI.
+- **Consequences:** Local `go`/`node` invocations require `PATH="$HOME/.local/go/bin:$HOME/.local/node/bin:$PATH"`. Docker-based Compose verification waits on the group change; `.env.example` and Compose files remain placeholder-only meanwhile.
+
+### DEC-BL-005 — Local dev uses a single RabbitMQ admin account; staging/prod split publisher/consumer
+
+- **Status:** Accepted
+- **Date:** 2026-12-11
+- **Context:** The `rabbitmq` image only creates the default user from `RABBITMQ_DEFAULT_USER/PASS`; provisioning separate vhost-scoped publisher and consumer identities locally requires custom init plumbing that does not exist yet. `docs/SECURITY.md` §2 requires per-service credentials outside local dev.
+- **Decision:** Local Compose wires the local admin account as publisher+consumer via file-mounted `RABBITMQ_ADMIN_PASSWORD`. Staging/prod provision separate `leadflow_publisher` / `leadflow_consumer` users on a dedicated vhost, injected from Infisical (see `docs/SECURITY.md` §9). Separate local users are introduced when the broker-user bootstrap exists (with STORY-012 or deployment work).
+- **Consequences:** Local-only credential sharing is accepted risk for throwaway environments; no local credential is committed or reused anywhere else.

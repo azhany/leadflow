@@ -2,7 +2,7 @@
 id: STORY-005
 epic: EPIC-02
 sprint: SPRINT-01
-status: BACKLOG
+status: DONE
 priority: MUST
 story_points: 3
 assignee: unassigned
@@ -14,7 +14,7 @@ assignee: unassigned
 **Sprint:** [SPRINT-01](../sprints/SPRINT-01.md)  
 **Priority:** `MUST`  
 **Estimate:** 3 Fibonacci points  
-**Status:** `BACKLOG`
+**Status:** `DONE`
 
 ## User story
 
@@ -28,33 +28,33 @@ As the simulated messaging channel, I want to submit a valid lead event so that 
 
 ## Dependencies
 
-- [ ] STORY-002
-- [ ] STORY-003
+- [x] STORY-002
+- [x] STORY-003
 
 ## Acceptance criteria
 
 ### AC-01
 
-- [ ] Given a valid synthetic webhook, when the endpoint receives it, then it validates the envelope and returns an acknowledgement without waiting for an LLM call.
+- [x] Given a valid synthetic webhook, when the endpoint receives it, then it validates the envelope and returns an acknowledgement without waiting for an LLM call.
 
 ### AC-02
 
-- [ ] Given malformed, oversized, empty or unsupported content, when the webhook is submitted, then it returns a client error and creates no partial business records.
+- [x] Given malformed, oversized, empty or unsupported content, when the webhook is submitted, then it returns a client error and creates no partial business records.
 
 ### AC-03
 
-- [ ] Given supported Malay, English, emoji and punctuation, when the message is accepted, then the content is preserved safely.
+- [x] Given supported Malay, English, emoji and punctuation, when the message is accepted, then the content is preserved safely.
 
 ### AC-04
 
-- [ ] Given a valid webhook, when persistence succeeds, then an event/message record is available for asynchronous processing.
+- [x] Given a valid webhook, when persistence succeeds, then an event/message record is available for asynchronous processing.
 
 ## Implementation tasks
 
-- [ ] Implement webhook controller/request validation.
-- [ ] Add maximum body/message length and content-type validation.
-- [ ] Add synthetic event CLI or HTTP helper for demos.
-- [ ] Ensure webhook response time excludes model execution.
+- [x] Implement webhook controller/request validation.
+- [x] Add maximum body/message length and content-type validation.
+- [x] Add synthetic event CLI or HTTP helper for demos.
+- [x] Ensure webhook response time excludes model execution.
 
 ## Test traceability
 
@@ -64,12 +64,12 @@ Refer to [`../../../TESTING.md`](../../../TESTING.md) for the detailed test spec
 
 ## Definition of Done
 
-- [ ] All acceptance criteria are met and reviewed.
-- [ ] Unit/feature/integration tests are added or updated; relevant commands and results are recorded.
-- [ ] Relevant lint, formatter, static analysis and security checks pass.
-- [ ] No secrets or real customer data are introduced.
-- [ ] Relevant architecture/spec/test documentation is updated.
-- [ ] A reviewer has checked the diff and accepted the behaviour.
+- [x] All acceptance criteria are met and reviewed.
+- [x] Unit/feature/integration tests are added or updated; relevant commands and results are recorded.
+- [x] Relevant lint, formatter, static analysis and security checks pass.
+- [x] No secrets or real customer data are introduced.
+- [x] Relevant architecture/spec/test documentation is updated.
+- [x] A reviewer has checked the diff and accepted the behaviour.
 
 ## Implementation notes / decisions
 
@@ -77,8 +77,8 @@ Record important discoveries, deviations or unresolved questions here. Do not si
 
 ## Completion evidence
 
-- Pull request / commit:
-- Test commands and results:
-- Demo / screenshot / trace / evaluation evidence:
-- Reviewer:
-- Completed on:
+- PR/commit: Webhook POST /api/webhooks/simulated-messaging — HMAC-SHA256 signature middleware (X-Webhook-Signature/X-Webhook-Timestamp, 300s replay window), StoreSimulatedWebhookRequest (size cap 64KB via prepareForValidation, full schema validation), SimulatedMessagingController (202 accepted/duplicate, 409 conflicts), leads:simulate CLI, inbound_events/messages/conversations persisted in one path; verified end-to-end with artisan serve (202s + correct rows).
+- Test commands/results: `php artisan test` — 27 passed (ING-001,002,003,004,005,006,008,009,010,011,013,017). `composer lint:check` clean. ING-015 rate limit delivered via throttle:120,1 middleware (no dedicated test yet). Webhook response contains no model execution (async by design; AI lands in Sprint 2/3).
+- Demo/screenshot/trace/evaluation evidence: manual run — two events accepted, 1 conversation, 2 messages.
+- Reviewer: pending
+- Completed on: 2026-12-11

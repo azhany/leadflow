@@ -1,0 +1,204 @@
+// Package laravel implements the authenticated internal API client between the
+// Go worker and the Laravel control plane. Laravel owns business state; the
+// worker only submits proposals and reads context.
+package laravel
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"time"
+)
+
+const (
+	SchemaContext = "internal-context/v1"
+	SchemaFAQ     = "faq-search/v1"
+
+	ActionSendFAQReply  = "SEND_FAQ_REPLY"
+	ActionCreateHandoff = "CREATE_HANDOFF"
+	ActionRecordIgnored = "RECORD_IGNORED"
+
+	maxBodyBytes = 1 << 20 // 1 MiB
+)
+
+type HistoryEntry struct {
+	Direction  string `json:"direction"`
+	Body       string `json:"body"`
+	ReceivedAt string `json:"received_at"`
+}
+
+type Context struct {
+	SchemaVersion string `json:"schema_version"`
+	Event         struct {
+		EventID         string `json:"event_id"`
+		ProviderEventID string `json:"provider_event_id"`
+		BusinessID      string `json:"business_id"`
+		Channel         string `json:"channel"`
+		Status          string `json:"status"`
+		TraceID         string `json:"trace_id"`
+		ReceivedAt      string `json:"received_at"`
+	} `json:"event"`
+	Conversation struct {
+		ID          string `json:"id"`
+		BusinessID  string `json:"business_id"`
+		CustomerRef string `json:"customer_ref"`
+		Status      string `json:"status"`
+		Owner       string `json:"owner"`
+		Version     int64  `json:"version"`
+	} `json:"conversation"`
+	History []HistoryEntry `json:"history"`
+}
+
+type FAQCandidates struct {
+	SchemaVersion string `json:"schema_version"`
+	BusinessID    string `json:"business_id"`
+	Candidates    []struct {
+		ID             string `json:"id"`
+		FAQKey         string `json:"faq_key"`
+		Question       string `json:"question"`
+		ApprovedAnswer string `json:"approved_answer"`
+		Language       string `json:"language"`
+		Version        int    `json:"version"`
+	} `json:"candidates"`
+}
+
+type ActionProposal struct {
+	SourceEventID               string  `json:"source_event_id"`
+	ExpectedConversationVersion *int64  `json:"expected_conversation_version,omitempty"`
+	Action                      string  `json:"action"`
+	Reason                      string  `json:"reason,omitempty"`
+	FAQKey                      string  `json:"faq_key,omitempty"`
+	Summary                     string  `json:"summary,omitempty"`
+	SuggestedNextAction         string  `json:"suggested_next_action,omitempty"`
+	Model                       string  `json:"model,omitempty"`
+	Provider                    string  `json:"provider,omitempty"`
+	PolicyVersion               string  `json:"policy_version,omitempty"`
+	Score                       float64 `json:"score,omitempty"`
+}
+
+type ActionResult struct {
+	Result  string `json:"result"`
+	Action  string `json:"action,omitempty"`
+	Version int64  `json:"current_version,omitempty"`
+	Err     string `json:"error,omitempty"`
+}
+
+// APIError classifies internal API failures. Retryable only for 5xx/network.
+type APIError struct {
+	Operation string
+	Status    int
+	Body      string
+}
+
+func (e *APIError) Error() string {
+	return fmt.Sprintf("%s: status %d", e.Operation, e.Status)
+}
+
+func (e *APIError) Retryable() bool {
+	return e.Status == 0 || e.Status >= 500
+}
+
+type Client struct {
+	baseURL      string
+	serviceToken string
+	http         *http.Client
+}
+
+func NewClient(baseURL, serviceToken string, timeout time.Duration) *Client {
+	return &Client{
+		baseURL:      baseURL,
+		serviceToken: serviceToken,
+		http:         &http.Client{Timeout: timeout},
+	}
+}
+
+func (c *Client) GetContext(ctx context.Context, eventID string) (*Context, error) {
+	var out Context
+	if err := c.do(ctx, http.MethodGet, "/internal/v1/events/"+eventID+"/context", nil, &out); err != nil {
+		return nil, err
+	}
+	if out.Event.ProviderEventID == "" {
+		return nil, fmt.Errorf("context: missing event in response")
+	}
+	return &out, nil
+}
+
+func (c *Client) SearchFAQ(ctx context.Context, eventID, query string) (*FAQCandidates, error) {
+	body := map[string]any{"event_id": eventID, "query": query}
+	var out FAQCandidates
+	if err := c.do(ctx, http.MethodPost, "/internal/v1/faq/search", body, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+func (c *Client) CommitAction(ctx context.Context, conversationID string, proposal ActionProposal) (*ActionResult, error) {
+	var out ActionResult
+	if err := c.do(ctx, http.MethodPost, "/internal/v1/conversations/"+conversationID+"/actions", proposal, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+func (c *Client) do(ctx context.Context, method, path string, body any, out any) error {
+	var reader io.Reader
+	if body != nil {
+		buf, err := json.Marshal(body)
+		if err != nil {
+			return fmt.Errorf("encode %s %s: %w", method, path, err)
+		}
+		reader = bytes.NewReader(buf)
+	}
+
+	req, err := http.NewRequestWithContext(ctx, method, c.baseURL+path, reader)
+	if err != nil {
+		return fmt.Errorf("build %s %s: %w", method, path, err)
+	}
+	req.Header.Set("Authorization", "Bearer "+c.serviceToken)
+	req.Header.Set("Accept", "application/json")
+	if body != nil {
+		req.Header.Set("Content-Type", "application/json")
+	}
+
+	resp, err := c.http.Do(req)
+	if err != nil {
+		return &APIError{Operation: method + " " + path, Status: 0}
+	}
+	defer resp.Body.Close()
+
+	respBody, err := io.ReadAll(io.LimitReader(resp.Body, maxBodyBytes))
+	if err != nil {
+		return fmt.Errorf("read %s %s: %w", method, path, err)
+	}
+
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		// 409 from the action-commit endpoint carries a structured stale-version
+		// payload the worker needs; decode it like a normal response.
+		if resp.StatusCode == http.StatusConflict && out != nil {
+			if err := json.Unmarshal(respBody, out); err != nil {
+				return fmt.Errorf("decode %s %s (409): %w", method, path, err)
+			}
+			return nil
+		}
+		return &APIError{Operation: method + " " + path, Status: resp.StatusCode, Body: sanitize(respBody)}
+	}
+
+	if out == nil {
+		return nil
+	}
+	if err := json.Unmarshal(respBody, out); err != nil {
+		return fmt.Errorf("decode %s %s: %w", method, path, err)
+	}
+	return nil
+}
+
+func sanitize(b []byte) string {
+	s := string(b)
+	if len(s) > 256 {
+		s = s[:256]
+	}
+	return s
+}

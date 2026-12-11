@@ -19,9 +19,15 @@ venv/
 *.pyc
 coverage/
 coverage.out
+coverage.txt
 *.test
 *.prof
 *.out
+dist/
+apps/backend/public/build/
+apps/backend/storage/*.key
+artifacts/test-reports/*
+!artifacts/test-reports/.gitkeep
 .DS_Store
 .idea/
 .vscode/

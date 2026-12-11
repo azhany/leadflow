@@ -1,0 +1,6 @@
+{
+  "schema_version": "action-commit/v1",
+  "source_event_id": "not-a-uuid",
+  "expected_conversation_version": 0,
+  "action": "DELETE_CONVERSATION"
+}

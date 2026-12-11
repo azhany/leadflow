@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://leadflow.local/contracts/action-commit-response.schema.json",
+  "title": "Action commit response",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "outcome", "conversation_version", "action"],
+  "properties": {
+    "schema_version": { "const": "action-commit-result/v1" },
+    "outcome": {
+      "type": "string",
+      "enum": ["committed", "already_completed", "stale", "rejected", "recorded_no_action"]
+    },
+    "conversation_version": { "type": "integer", "minimum": 1 },
+    "action": { "type": "string", "enum": ["SEND_FAQ_REPLY", "CREATE_HANDOFF", "NO_ACTION"] },
+    "outbound_message_id": { "type": ["string", "null"], "format": "uuid" },
+    "handoff_id": { "type": ["string", "null"], "format": "uuid" },
+    "detail": { "type": ["string", "null"], "maxLength": 500 }
+  }
+}

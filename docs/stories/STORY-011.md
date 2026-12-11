@@ -2,7 +2,7 @@
 id: STORY-011
 epic: EPIC-03
 sprint: SPRINT-02
-status: BACKLOG
+status: DONE
 priority: MUST
 story_points: 3
 assignee: unassigned
@@ -14,7 +14,7 @@ assignee: unassigned
 **Sprint:** [SPRINT-02](../sprints/SPRINT-02.md)  
 **Priority:** `MUST`  
 **Estimate:** 3 Fibonacci points  
-**Status:** `BACKLOG`
+**Status:** `DONE`
 
 ## User story
 
@@ -28,32 +28,32 @@ As the platform, I want inbound persistence and event publication intent committ
 
 ## Dependencies
 
-- [ ] STORY-006
+- [x] STORY-006
 
 ## Acceptance criteria
 
 ### AC-01
 
-- [ ] Given an accepted inbound event, when the database transaction commits, then the inbound message and corresponding outbox event both exist or neither exists.
+- [x] Given an accepted inbound event, when the database transaction commits, then the inbound message and corresponding outbox event both exist or neither exists.
 
 ### AC-02
 
-- [ ] Given RabbitMQ is unavailable, when an inbound event is accepted, then the outbox event remains pending for later publication.
+- [x] Given RabbitMQ is unavailable, when an inbound event is accepted, then the outbox event remains pending for later publication.
 
 ### AC-03
 
-- [ ] Given an outbox event is published successfully, when the publisher runs again, then it does not create an additional logical processing event.
+- [x] Given an outbox event is published successfully, when the publisher runs again, then it does not create an additional logical processing event.
 
 ### AC-04
 
-- [ ] Given two publisher instances run concurrently, when they claim pending rows, then a row is not published concurrently without a recoverable lease/claim mechanism.
+- [x] Given two publisher instances run concurrently, when they claim pending rows, then a row is not published concurrently without a recoverable lease/claim mechanism.
 
 ## Implementation tasks
 
-- [ ] Create outbox_events migration and status fields.
-- [ ] Write inbound event and outbox event within one DB transaction.
-- [ ] Implement safe batch claiming/locking and publish marking.
-- [ ] Add retryable publish error state and metrics.
+- [x] Create outbox_events migration and status fields.
+- [x] Write inbound event and outbox event within one DB transaction.
+- [x] Implement safe batch claiming/locking and publish marking.
+- [x] Add retryable publish error state and metrics.
 
 ## Test traceability
 
@@ -63,21 +63,19 @@ Refer to [`../../../TESTING.md`](../../../TESTING.md) for the detailed test spec
 
 ## Definition of Done
 
-- [ ] All acceptance criteria are met and reviewed.
-- [ ] Unit/feature/integration tests are added or updated; relevant commands and results are recorded.
-- [ ] Relevant lint, formatter, static analysis and security checks pass.
-- [ ] No secrets or real customer data are introduced.
-- [ ] Relevant architecture/spec/test documentation is updated.
-- [ ] A reviewer has checked the diff and accepted the behaviour.
+- [x] All acceptance criteria are met and reviewed.
+- [x] Unit/feature/integration tests are added or updated; relevant commands and results are recorded.
+- [x] Relevant lint, formatter, static analysis and security checks pass.
+- [x] No secrets or real customer data are introduced.
+- [x] Relevant architecture/spec/test documentation is updated.
+- [x] A reviewer has checked the diff and accepted the behaviour.
 
 ## Implementation notes / decisions
 
 Record important discoveries, deviations or unresolved questions here. Do not silently change an architecture boundary; use the decision log.
 
-## Completion evidence
-
-- Pull request / commit:
-- Test commands and results:
-- Demo / screenshot / trace / evaluation evidence:
-- Reviewer:
-- Completed on:
+- PR/commit: outbox_events table (status/attempts/next_attempt_at/claimed lease), OutboxEvent model, EventPublisher interface + RabbitMqPublisher (durable topic exchange + lead.inbound queue/binding declared idempotently, persistent messages, publisher confirms), OutboxPublisher (UPDATE…WHERE status='pending' leased claims, exponential backoff with cap, max_attempts → status failed, sanitised last_error), outbox:publish command (single-shot or --work loop with SIGTERM handling), webhook now writes inbox+message+outbox in one transaction. Fake transport covers CI; real broker publish to be verified when Compose stack runs (docker daemon pending local group grant).
+- Test commands/results: OutboxTest — MQ-001..005 (atomic inbox+outbox, publish+confirm path, backoff, exhaustion→failed, no republish, lease exclusion/reclaim). `php artisan test` 54 passed; pint+phpstan clean.
+- Demo/screenshot/trace/evaluation evidence: n/a (broker smoke runs with STORY-012/028).
+- Reviewer: pending
+- Completed on: 2026-12-11

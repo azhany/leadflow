@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://leadflow.local/contracts/action-commit-request.schema.json",
+  "title": "Action commit request (POST /internal/v1/conversations/{id}/actions)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "source_event_id", "expected_conversation_version", "action"],
+  "properties": {
+    "schema_version": { "const": "action-commit/v1" },
+    "source_event_id": { "type": "string", "format": "uuid" },
+    "expected_conversation_version": { "type": "integer", "minimum": 1 },
+    "action": { "type": "string", "enum": ["SEND_FAQ_REPLY", "CREATE_HANDOFF", "NO_ACTION"] },
+    "reason": {
+      "type": ["string", "null"],
+      "enum": ["BOOKING_REQUEST", "CUSTOM_QUOTE", "HUMAN_REQUEST", "UNSUPPORTED_QUESTION", "UNCERTAIN_INTENT", "AI_PROVIDER_FAILURE", "COMPLAINT", null]
+    },
+    "summary": { "type": ["string", "null"], "maxLength": 2000 },
+    "suggested_next_action": { "type": ["string", "null"], "maxLength": 500 },
+    "faq_entry_id": { "type": ["string", "null"], "format": "uuid" }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "action": { "const": "SEND_FAQ_REPLY" } } },
+      "then": { "required": ["faq_entry_id"] }
+    },
+    {
+      "if": { "properties": { "action": { "const": "CREATE_HANDOFF" } } },
+      "then": { "required": ["reason"] }
+    }
+  ]
+}

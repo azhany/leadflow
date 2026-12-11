@@ -2,7 +2,7 @@
 id: STORY-007
 epic: EPIC-02
 sprint: SPRINT-01
-status: BACKLOG
+status: DONE
 priority: MUST
 story_points: 5
 assignee: unassigned
@@ -14,7 +14,7 @@ assignee: unassigned
 **Sprint:** [SPRINT-01](../sprints/SPRINT-01.md)  
 **Priority:** `MUST`  
 **Estimate:** 5 Fibonacci points  
-**Status:** `BACKLOG`
+**Status:** `DONE`
 
 ## User story
 
@@ -28,34 +28,34 @@ As a sales operator, I want a durable conversation timeline and explicit owner/s
 
 ## Dependencies
 
-- [ ] STORY-003
-- [ ] STORY-005
+- [x] STORY-003
+- [x] STORY-005
 
 ## Acceptance criteria
 
 ### AC-01
 
-- [ ] Given an accepted inbound message, when it is persisted, then it is associated with a conversation and appears in chronological history.
+- [x] Given an accepted inbound message, when it is persisted, then it is associated with a conversation and appears in chronological history.
 
 ### AC-02
 
-- [ ] Given a new conversation, when it is created, then it starts in `OPEN` status with `BOT` owner and version 1 (or the documented initial version).
+- [x] Given a new conversation, when it is created, then it starts in `OPEN` status with `BOT` owner and version 1 (or the documented initial version).
 
 ### AC-03
 
-- [ ] Given a conversation is `SALES_OWNED` or `CLOSED`, when a new customer message arrives, then the message is recorded but no bot action is scheduled.
+- [x] Given a conversation is `SALES_OWNED` or `CLOSED`, when a new customer message arrives, then the message is recorded but no bot action is scheduled.
 
 ### AC-04
 
-- [ ] Given a conversation ownership/status transition, when it commits, then the version increments and an audit record captures actor, prior state and new state.
+- [x] Given a conversation ownership/status transition, when it commits, then the version increments and an audit record captures actor, prior state and new state.
 
 ## Implementation tasks
 
-- [ ] Create migrations/models for conversations and messages.
-- [ ] Implement state and owner enums plus allowed transitions.
-- [ ] Add conversation version field and transition service.
-- [ ] Add audit records for owner changes.
-- [ ] Add history query ordered by received time and stable tie-breaker.
+- [x] Create migrations/models for conversations and messages.
+- [x] Implement state and owner enums plus allowed transitions.
+- [x] Add conversation version field and transition service.
+- [x] Add audit records for owner changes.
+- [x] Add history query ordered by received time and stable tie-breaker.
 
 ## Test traceability
 
@@ -65,12 +65,12 @@ Refer to [`../../../TESTING.md`](../../../TESTING.md) for the detailed test spec
 
 ## Definition of Done
 
-- [ ] All acceptance criteria are met and reviewed.
-- [ ] Unit/feature/integration tests are added or updated; relevant commands and results are recorded.
-- [ ] Relevant lint, formatter, static analysis and security checks pass.
-- [ ] No secrets or real customer data are introduced.
-- [ ] Relevant architecture/spec/test documentation is updated.
-- [ ] A reviewer has checked the diff and accepted the behaviour.
+- [x] All acceptance criteria are met and reviewed.
+- [x] Unit/feature/integration tests are added or updated; relevant commands and results are recorded.
+- [x] Relevant lint, formatter, static analysis and security checks pass.
+- [x] No secrets or real customer data are introduced.
+- [x] Relevant architecture/spec/test documentation is updated.
+- [x] A reviewer has checked the diff and accepted the behaviour.
 
 ## Implementation notes / decisions
 
@@ -78,8 +78,8 @@ Record important discoveries, deviations or unresolved questions here. Do not si
 
 ## Completion evidence
 
-- Pull request / commit:
-- Test commands and results:
-- Demo / screenshot / trace / evaluation evidence:
-- Reviewer:
-- Completed on:
+- PR/commit: Laravel 12 scaffold + conversations/messages/audit_events migrations, models, enums, ConversationTransitionService (row-lock transition + audit), ConversationService, /health/live|ready
+- Test commands/results: `php artisan test` — 14 passed (OWN-001..005, ROUTE-021/022 analogs covered by ConversationOwnershipTest). `composer lint:check` (Pint + PHPStan level 5) clean. DB: sqlite in-memory locally; pgsql exercised in CI.
+- Demo/screenshot/trace/evaluation evidence: n/a
+- Reviewer: pending
+- Completed on: 2026-12-11

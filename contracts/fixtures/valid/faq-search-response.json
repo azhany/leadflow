@@ -1,0 +1,16 @@
+{
+  "schema_version": "faq-search/v1",
+  "latency_ms": 12,
+  "candidates": [
+    {
+      "faq_id": "018f0a3c-7b2d-7c20-9e8f-5a6b7c8d9e0f",
+      "slug": "hours-saturday",
+      "version": 1,
+      "language": "en",
+      "question": "Are you open on Saturdays?",
+      "answer": "We are open Monday to Saturday, 9:00 AM to 5:00 PM. We are closed on Sundays.",
+      "score": 0.91,
+      "matched_by": "full_text"
+    }
+  ]
+}

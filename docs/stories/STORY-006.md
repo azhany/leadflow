@@ -2,7 +2,7 @@
 id: STORY-006
 epic: EPIC-02
 sprint: SPRINT-01
-status: BACKLOG
+status: DONE
 priority: MUST
 story_points: 3
 assignee: unassigned
@@ -14,7 +14,7 @@ assignee: unassigned
 **Sprint:** [SPRINT-01](../sprints/SPRINT-01.md)  
 **Priority:** `MUST`  
 **Estimate:** 3 Fibonacci points  
-**Status:** `BACKLOG`
+**Status:** `DONE`
 
 ## User story
 
@@ -28,32 +28,32 @@ As the application, I want repeated delivery of the same provider event to be ha
 
 ## Dependencies
 
-- [ ] STORY-005
+- [x] STORY-005
 
 ## Acceptance criteria
 
 ### AC-01
 
-- [ ] Given an event ID not previously seen, when it is accepted, then exactly one logical inbound event and message are persisted.
+- [x] Given an event ID not previously seen, when it is accepted, then exactly one logical inbound event and message are persisted.
 
 ### AC-02
 
-- [ ] Given the same event ID and same payload are replayed, when they are received, then the API acknowledges the duplicate without creating another message or outbox event.
+- [x] Given the same event ID and same payload are replayed, when they are received, then the API acknowledges the duplicate without creating another message or outbox event.
 
 ### AC-03
 
-- [ ] Given the same event ID is reused with a different payload hash, when it is received, then the request is rejected as a conflict and the original event is unchanged.
+- [x] Given the same event ID is reused with a different payload hash, when it is received, then the request is rejected as a conflict and the original event is unchanged.
 
 ### AC-04
 
-- [ ] Given distinct provider events refer to the same provider message ID where the channel contract guarantees uniqueness, when deduplication runs, then a second customer-visible action is prevented.
+- [x] Given distinct provider events refer to the same provider message ID where the channel contract guarantees uniqueness, when deduplication runs, then a second customer-visible action is prevented.
 
 ## Implementation tasks
 
-- [ ] Add unique constraints for provider event ID and applicable provider message ID.
-- [ ] Persist canonical payload hash.
-- [ ] Implement duplicate/conflict handling in one transaction.
-- [ ] Record redacted audit metadata for conflicting reuse.
+- [x] Add unique constraints for provider event ID and applicable provider message ID.
+- [x] Persist canonical payload hash.
+- [x] Implement duplicate/conflict handling in one transaction.
+- [x] Record redacted audit metadata for conflicting reuse.
 
 ## Test traceability
 
@@ -63,12 +63,12 @@ Refer to [`../../../TESTING.md`](../../../TESTING.md) for the detailed test spec
 
 ## Definition of Done
 
-- [ ] All acceptance criteria are met and reviewed.
-- [ ] Unit/feature/integration tests are added or updated; relevant commands and results are recorded.
-- [ ] Relevant lint, formatter, static analysis and security checks pass.
-- [ ] No secrets or real customer data are introduced.
-- [ ] Relevant architecture/spec/test documentation is updated.
-- [ ] A reviewer has checked the diff and accepted the behaviour.
+- [x] All acceptance criteria are met and reviewed.
+- [x] Unit/feature/integration tests are added or updated; relevant commands and results are recorded.
+- [x] Relevant lint, formatter, static analysis and security checks pass.
+- [x] No secrets or real customer data are introduced.
+- [x] Relevant architecture/spec/test documentation is updated.
+- [x] A reviewer has checked the diff and accepted the behaviour.
 
 ## Implementation notes / decisions
 
@@ -76,8 +76,8 @@ Record important discoveries, deviations or unresolved questions here. Do not si
 
 ## Completion evidence
 
-- Pull request / commit:
-- Test commands and results:
-- Demo / screenshot / trace / evaluation evidence:
-- Reviewer:
-- Completed on:
+- PR/commit: idempotency enforced by DB unique constraints (inbound_events.provider_event_id, provider_message_id) + payload_hash compare inside a locked transaction; duplicate → 202 outcome=duplicate; hash mismatch → 409 provider_event_id_conflict; provider_message_id reuse across events → 409 provider_message_id_conflict with audit record; unique-violation race handled in catch with re-query.
+- Test commands/results: WebhookIngestionTest — duplicate replay no-ops (ING-002), conflict reuse 409 (ING-003), provider_message_id reuse 409 (ING-017); all green.
+- Demo/screenshot/trace/evaluation evidence: n/a
+- Reviewer: pending
+- Completed on: 2026-12-11

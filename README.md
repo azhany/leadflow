@@ -63,6 +63,35 @@ The stack is deliberately polyglot but not three production services for every c
 - [`docs/AGENT_SKILLS.md`](docs/AGENT_SKILLS.md) — local skills and recommended upstream skills to install.
 - [`.agents/skills/`](.agents/skills/) — project-specific Agent Skills for later coding work.
 
+## Repository layout
+
+```text
+apps/backend/    Laravel control plane (system of record)
+apps/worker/     Go agent runtime (orchestration only)
+apps/frontend/   Vue 3 + TypeScript sales UI
+evaluation/      Python evaluation harness (synthetic, offline-first)
+contracts/       Versioned JSON Schemas + fixtures
+testdata/        Synthetic FAQ and labelled routing cases (committed)
+docs/            Specification, architecture, epics/sprints/stories
+scripts/         CI/deploy/smoke/rollback automation
+artifacts/       Sanitised test and evaluation evidence
+```
+
+## Local setup (quickstart)
+
+Prerequisites: Docker with Compose v2, PHP >= 8.2 with Composer, Go >= 1.22, Node >= 18, Python >= 3.11.
+
+```sh
+scripts/gen-local-secrets.sh   # one-time: throwaway local secrets into runtime-secrets/ + .env
+docker compose up -d           # postgres + rabbitmq (add --profile app after apps are scaffolded)
+docker compose exec postgres psql -U lead_agent_admin lead_agent   # DB shell, no broker/DB ports published
+make seed                      # import the synthetic FAQ fixture
+make test                      # backend, worker and evaluation tests
+make eval-validate             # validate the labelled routing dataset
+```
+
+Local development and staging use Docker Compose; secrets are file-mounted per service (see `docs/SECURITY.md`). Never put real credentials in this repository.
+
 ## 5. Key architecture rules
 
 1. Laravel owns and mutates conversation, message, FAQ, ownership and handoff state.

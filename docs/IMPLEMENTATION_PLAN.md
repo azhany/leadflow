@@ -1,5 +1,7 @@
 # Incremental Implementation Plan
 
+> **Status note (2026-12-11):** SPRINT-00 through SPRINT-02 are implemented and verified (64 Laravel tests, Go policy/orchestrator tests with `-race`). SPRINT-03 onwards remain. See `docs/STORY_INDEX.md` for per-story status and `docs/QUEUES.md` for the queue topology. The full 30-story execution plan lives in `~/.commandcode/plans/leadflow-backlog-implementation.md`.
+
 The order below keeps the solution demonstrable early and prevents infrastructure work from blocking the core workflow.
 
 ## Phase 0 — Repository and contracts

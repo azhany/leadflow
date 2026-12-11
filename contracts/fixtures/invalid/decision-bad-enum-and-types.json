@@ -1,0 +1,16 @@
+{
+  "schema_version": "decision/v1",
+  "requested_model": "typesafe/jev-1.14",
+  "returned_model": "typesafe/jev-1.14-2026-11-01",
+  "provider": "openrouter",
+  "answers": {
+    "intent": {
+      "type": "choice",
+      "value": "SALES_SOMETHING_NEW"
+    },
+    "requires_human": {
+      "type": "noul",
+      "value": "yes"
+    }
+  }
+}

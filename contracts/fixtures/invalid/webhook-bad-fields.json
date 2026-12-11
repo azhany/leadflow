@@ -1,0 +1,9 @@
+{
+  "schema_version": "webhook-event/v1",
+  "provider_event_id": "evt with spaces and $ymbols",
+  "provider_message_id": "msg bad",
+  "channel": "telegram",
+  "received_at": "not-a-timestamp",
+  "conversation": { "customer_ref": "x" },
+  "message": { "text": "" }
+}

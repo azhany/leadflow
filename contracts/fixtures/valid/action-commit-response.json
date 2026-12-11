@@ -1,0 +1,9 @@
+{
+  "schema_version": "action-commit-result/v1",
+  "outcome": "committed",
+  "conversation_version": 4,
+  "action": "CREATE_HANDOFF",
+  "handoff_id": "018f0a3c-7b2d-7c21-9e8f-5a6b7c8d9e0f",
+  "outbound_message_id": null,
+  "detail": null
+}

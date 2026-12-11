@@ -1,0 +1,30 @@
+{
+  "schema_version": "internal-context/v1",
+  "trace_id": "trace-0001-abcd1234",
+  "event": {
+    "id": "018f0a3c-7b2d-7c1d-9e8f-5a6b7c8d9e0f",
+    "provider_event_id": "evt-2026-0001-abcd1234",
+    "received_at": "2026-12-11T02:00:00Z"
+  },
+  "conversation": {
+    "id": "018f0a3c-7b2d-7c1e-9e8f-5a6b7c8d9e0f",
+    "customer_ref": "+60-12-0000001",
+    "status": "OPEN",
+    "owner": "BOT",
+    "version": 1
+  },
+  "messages": [
+    {
+      "id": "018f0a3c-7b2d-7c1f-9e8f-5a6b7c8d9e0f",
+      "direction": "inbound",
+      "body": "Hi, are you open on Saturdays?",
+      "received_at": "2026-12-11T02:00:00Z",
+      "source_event_id": "018f0a3c-7b2d-7c1d-9e8f-5a6b7c8d9e0f"
+    }
+  ],
+  "business": {
+    "id": "zentechnica-cleaning-demo",
+    "name": "Zentechnica Cleaning (Synthetic Demo)",
+    "timezone": "Asia/Kuala_Lumpur"
+  }
+}

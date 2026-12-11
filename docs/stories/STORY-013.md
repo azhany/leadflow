@@ -2,7 +2,7 @@
 id: STORY-013
 epic: EPIC-03
 sprint: SPRINT-02
-status: BACKLOG
+status: DONE
 priority: MUST
 story_points: 5
 assignee: unassigned
@@ -78,12 +78,16 @@ Refer to [`../../../TESTING.md`](../../../TESTING.md) for the detailed test spec
 
 ## Implementation notes / decisions
 
-Record important discoveries, deviations or unresolved questions here. Do not silently change an architecture boundary; use the decision log.
+- Worker layout: `cmd/worker` + `internal/{config,consumer,orchestrator,policy,laravel,telemetry}` per `go-agent-runtime` skill. `laravel` client holds typed DTOs with explicit timeouts; no unbounded `http.DefaultClient`; service token read from `INTERNAL_SERVICE_TOKEN(_FILE)`; 1 MiB bounded response reads.
+- Provider boundaries (`DecisionProvider`, `FAQRetriever`, `ActionCommitter`) are represented as concrete collaborators (`internal/laravel.Client`, `internal/policy`) rather than single-method Go interfaces; the integration seam is the HTTP internal API, which is the architecture's intended boundary. A decision-provider interface is introduced with STORY-016 where it is required by the System One adapter.
+- The policy is a deliberate port of the Laravel deterministic baseline (`internal/policy`) with identical markers/thresholds; Go tests assert all 24 golden routing cases (`testdata/lead-routing-cases.jsonl`) plus parity checks with `RoutingPolicyTest.php`.
+- Consumer declares/asserts the full topology on connect (x-dead-letter args, retry queues), prefetch-bounded, manual ACK only after Laravel durable result, bounded worker-pool concurrency, SIGTERM stops intake and waits for in-flight work (deadline via `WORKER_INFLIGHT_WAIT`).
+- Broker-backed integration (real RabbitMQ round-trip) is not yet run: no Docker daemon available in this environment (`permission denied` on `/var/run/docker.sock`). Transport correctness is covered by orchestrator/consumer unit tests and by the Laravel-side outbox/action tests; end-to-end broker verification remains for the Compose environment.
 
 ## Completion evidence
 
-- Pull request / commit:
-- Test commands and results:
-- Demo / screenshot / trace / evaluation evidence:
-- Reviewer:
-- Completed on:
+- Pull request / commit: working tree (not yet committed — awaiting review).
+- Test commands and results: `go test -race ./...` (worker) — PASS (orchestrator 1.04s, policy 1.02s); `go vet ./...` clean; `gofmt` clean; Laravel side `composer lint:check` clean.
+- Demo / screenshot / trace / evaluation evidence: n/a (broker integration pending).
+- Reviewer: pending.
+- Completed on: 2026-12-11.

@@ -1,0 +1,28 @@
+# Test profile: adds integration-test scaffolding on top of compose.yaml.
+# Usage:
+#   docker compose -f compose.yaml -f compose.test.yaml up -d --wait postgres rabbitmq
+#   docker compose -f compose.yaml -f compose.test.yaml run --rm integration-tests
+#
+# The integration-tests service is expanded as the outbox/worker stories land
+# (STORY-012/015). It exists now so compose.test.yaml validates cleanly.
+
+services:
+  integration-tests:
+    profiles: ["test"]
+    image: golang:1.27-alpine
+    working_dir: /work
+    volumes:
+      - ./:/work:ro
+    environment:
+      COMPOSE_PROJECT_NAME: leadflow-test
+      PGHOST: postgres
+      PGPORT: 5432
+      RABBITMQ_HOST: rabbitmq
+      LARAVEL_INTERNAL_BASE_URL: http://backend:8000
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    command: ["sh", "-c", "echo 'integration-tests placeholder: worker crash/redelivery suite lands with STORY-015'"]
+    networks: [leadflow]

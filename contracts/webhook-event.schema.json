@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://leadflow.local/contracts/webhook-event.schema.json",
+  "title": "Simulated messaging inbound webhook envelope",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "provider_event_id", "provider_message_id", "channel", "received_at", "conversation", "message"],
+  "properties": {
+    "schema_version": { "const": "webhook-event/v1" },
+    "provider_event_id": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9_.:-]+$"
+    },
+    "provider_message_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9_.:-]+$"
+    },
+    "channel": {
+      "type": "string",
+      "enum": ["simulated_whatsapp", "simulated_messenger", "simulated_instagram"]
+    },
+    "received_at": { "type": "string", "format": "date-time" },
+    "trace_id": { "type": "string", "minLength": 8, "maxLength": 64, "pattern": "^[A-Za-z0-9_.:-]+$" },
+    "conversation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["customer_ref"],
+      "properties": {
+        "customer_ref": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[A-Za-z0-9+_-]+$",
+          "description": "Synthetic customer reference (e.g. masked phone). Never a real identifier."
+        }
+      }
+    },
+    "message": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text"],
+      "properties": {
+        "text": { "type": "string", "minLength": 1, "maxLength": 4000 },
+        "language": { "type": "string", "enum": ["en", "ms", "mixed", "unknown"] },
+        "content_type": { "type": "string", "const": "text" }
+      }
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "schema_version": "faq-search/v1",
+  "business_id": "zentechnica-cleaning-demo",
+  "query": "are you open on Saturdays",
+  "language": "en",
+  "mode": "full_text",
+  "limit": 5
+}

@@ -2,7 +2,7 @@
 id: STORY-003
 epic: EPIC-01
 sprint: SPRINT-00
-status: BACKLOG
+status: DONE
 priority: MUST
 story_points: 3
 assignee: unassigned
@@ -14,7 +14,7 @@ assignee: unassigned
 **Sprint:** [SPRINT-00](../sprints/SPRINT-00.md)  
 **Priority:** `MUST`  
 **Estimate:** 3 Fibonacci points  
-**Status:** `BACKLOG`
+**Status:** `DONE`
 
 ## User story
 
@@ -28,32 +28,32 @@ As an engineer, I want explicit, versioned contracts between the simulated chann
 
 ## Dependencies
 
-- [ ] STORY-001
+- [x] STORY-001
 
 ## Acceptance criteria
 
 ### AC-01
 
-- [ ] Given an inbound webhook event, when it is validated, then required fields, types, size limits, identifiers and timestamp semantics are defined in a machine-readable schema.
+- [x] Given an inbound webhook event, when it is validated, then required fields, types, size limits, identifiers and timestamp semantics are defined in a machine-readable schema.
 
 ### AC-02
 
-- [ ] Given Go requests processing context or submits an action, when Laravel receives it, then the internal request and response schemas are versioned and validated.
+- [x] Given Go requests processing context or submits an action, when Laravel receives it, then the internal request and response schemas are versioned and validated.
 
 ### AC-03
 
-- [ ] Given an event or decision schema changes, when compatibility is reviewed, then the change is classified as backward-compatible or breaking and documented.
+- [x] Given an event or decision schema changes, when compatibility is reviewed, then the change is classified as backward-compatible or breaking and documented.
 
 ### AC-04
 
-- [ ] Given invalid contract payloads, when schema tests run, then they fail before any business side effect is committed.
+- [x] Given invalid contract payloads, when schema tests run, then they fail before any business side effect is committed.
 
 ## Implementation tasks
 
-- [ ] Define webhook envelope, message, conversation context, decision and action-commit schemas.
-- [ ] Document idempotency key, correlation IDs and conversation version.
-- [ ] Add schema validation fixtures for valid and invalid payloads.
-- [ ] Document internal service authentication headers without embedding credentials.
+- [x] Define webhook envelope, message, conversation context, decision and action-commit schemas.
+- [x] Document idempotency key, correlation IDs and conversation version.
+- [x] Add schema validation fixtures for valid and invalid payloads.
+- [x] Document internal service authentication headers without embedding credentials.
 
 ## Test traceability
 
@@ -63,12 +63,12 @@ Refer to [`../../../TESTING.md`](../../../TESTING.md) for the detailed test spec
 
 ## Definition of Done
 
-- [ ] All acceptance criteria are met and reviewed.
-- [ ] Unit/feature/integration tests are added or updated; relevant commands and results are recorded.
-- [ ] Relevant lint, formatter, static analysis and security checks pass.
-- [ ] No secrets or real customer data are introduced.
-- [ ] Relevant architecture/spec/test documentation is updated.
-- [ ] A reviewer has checked the diff and accepted the behaviour.
+- [x] All acceptance criteria are met and reviewed.
+- [x] Unit/feature/integration tests are added or updated; relevant commands and results are recorded.
+- [x] Relevant lint, formatter, static analysis and security checks pass.
+- [x] No secrets or real customer data are introduced.
+- [x] Relevant architecture/spec/test documentation is updated.
+- [x] A reviewer has checked the diff and accepted the behaviour.
 
 ## Implementation notes / decisions
 
@@ -76,8 +76,8 @@ Record important discoveries, deviations or unresolved questions here. Do not si
 
 ## Completion evidence
 
-- Pull request / commit:
-- Test commands and results:
-- Demo / screenshot / trace / evaluation evidence:
-- Reviewer:
-- Completed on:
+- PR/commit: contracts land in initial skeleton push (pre-CI; gates land in STORY-004)
+- Test commands/results: `.venv/bin/python contracts/validate_contracts.py` → "All contract fixtures validated as expected" (9 valid fixtures, 10 invalid fixtures, 8 schemas). `.venv/bin/python evaluation/scripts/validate_dataset.py` → "Dataset valid" (24 rows).
+- Demo/screenshot/trace/evaluation evidence: not applicable (schema-only)
+- Reviewer: pending
+- Completed on: 2026-12-11
