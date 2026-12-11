@@ -1,4 +1,4 @@
-# Zentechnica AI Engineer Case Study — Engineering Pack
+# LeadFlow Case Study — Engineering Pack
 
 **Document status:** Engineering baseline / implementation-ready specification  
 **Prepared:** 10 December 2026  
