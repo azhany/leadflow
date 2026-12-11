@@ -36,11 +36,11 @@ compose-test: ## Run integration tests against the Compose test profile
 	$(COMPOSE) -f compose.yaml -f compose.test.yaml down -v
 
 seed: ## Seed synthetic FAQ and demo data
-	cd apps/backend && php artisan faq:seed
+	cd apps/backend && php artisan faq:import
 
 reset-db: ## Drop and recreate the development database (destructive)
-	$(COMPOSE) exec -T postgres psql -U lead_agent_admin -d lead_agent -c 'DROP SCHEMA public CASCADE; CREATE SCHEMA public;'
-	cd apps/backend && php artisan migrate --force && php artisan faq:seed
+	$(COMPOSE) exec -T postgres sh -c 'psql -v ON_ERROR_STOP=1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"' < scripts/reset-dev-schema.sql
+	cd apps/backend && php artisan migrate --force && php artisan faq:import
 
 eval-validate: ## Validate the labelled routing dataset against its schema
 	$(PYTHON) evaluation/scripts/validate_dataset.py

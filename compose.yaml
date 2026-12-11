@@ -50,8 +50,11 @@ services:
       timeout: 3s
       retries: 20
       start_period: 5s
+    ports:
+      # Loopback-only: host-run `php artisan migrate`/`make reset-db` connect
+      # here. Use `docker compose exec postgres psql ...` for a container shell.
+      - "127.0.0.1:5432:5432"
     networks: [leadflow]
-    # No published ports: reach via `docker compose exec postgres psql ...`
 
   rabbitmq:
     image: rabbitmq:3.13-management-alpine

@@ -82,10 +82,11 @@ artifacts/       Sanitised test and evaluation evidence
 Prerequisites: Docker with Compose v2, PHP >= 8.2 with Composer, Go >= 1.22, Node >= 18, Python >= 3.11.
 
 ```sh
-scripts/gen-local-secrets.sh   # one-time: throwaway local secrets into runtime-secrets/ + .env
+scripts/gen-local-secrets.sh   # one-time: throwaway local secrets into runtime-secrets/, .env, apps/backend/.env
 docker compose up -d           # postgres + rabbitmq (add --profile app after apps are scaffolded)
-docker compose exec postgres psql -U lead_agent_admin lead_agent   # DB shell, no broker/DB ports published
+docker compose exec postgres psql -U lead_agent_admin lead_agent   # DB shell; Postgres is also on 127.0.0.1:5432 for host-run artisan
 make seed                      # import the synthetic FAQ fixture
+make reset-db                  # drop schema, migrate, re-import (destructive)
 make test                      # backend, worker and evaluation tests
 make eval-validate             # validate the labelled routing dataset
 ```
