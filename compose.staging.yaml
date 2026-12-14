@@ -38,6 +38,9 @@ services:
       DB_CONNECTION: pgsql
       APP_URL: ${STAGING_APP_URL:-http://127.0.0.1:5173}
       LOG_CHANNEL: json
+      DEMO_SALES_EMAIL: ${DEMO_SALES_EMAIL:-sales@leadflow.test}
+      DEMO_SALES_NAME: ${DEMO_SALES_NAME:-Demo Sales Agent}
+      DEMO_SALES_PASSWORD: ${DEMO_SALES_PASSWORD:-local-demo-only-not-a-secret}
     ports:
       - "127.0.0.1:8000:8000"
 

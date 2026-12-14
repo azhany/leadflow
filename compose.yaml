@@ -108,6 +108,10 @@ services:
       LOG_CHANNEL: ${LOG_CHANNEL:-json}
       LOG_LEVEL: ${LOG_LEVEL:-info}
       INTERNAL_ALLOWED_SERVICE_IDS: ${INTERNAL_ALLOWED_SERVICE_IDS:-leadflow-worker}
+      # Synthetic demo sales account (STORY-024). Override locally/staging.
+      DEMO_SALES_EMAIL: ${DEMO_SALES_EMAIL:-sales@leadflow.test}
+      DEMO_SALES_NAME: ${DEMO_SALES_NAME:-Demo Sales Agent}
+      DEMO_SALES_PASSWORD: ${DEMO_SALES_PASSWORD:-local-demo-only-not-a-secret}
       # Optional; when unset /metrics is loopback-only in this stack.
       METRICS_TOKEN_FILE: ${METRICS_TOKEN_FILE:-}
     secrets:

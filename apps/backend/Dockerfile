@@ -15,7 +15,7 @@ RUN apk upgrade --no-cache && apk add --no-cache icu-libs libzip libpq oniguruma
     && docker-php-ext-install pdo_pgsql pcntl sockets bcmath zip opcache \
     && apk del .build-deps
 
-RUN adduser -D -u 10001 app
+RUN adduser -D -u 1000 app
 
 WORKDIR /app
 COPY --from=vendor /app/vendor ./vendor

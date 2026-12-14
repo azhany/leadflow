@@ -135,5 +135,6 @@ No service is granted a secret it does not consume; the frontend receives none b
 - **CI gates:** Gitleaks (config in `.gitleaks.toml`), `composer audit`, `npm audit --omit=dev`, `govulncheck`, and Trivy image scans for backend/worker/frontend are blocking PR jobs. Actions are pinned to commit SHAs.
 - **Image hygiene:** multi-stage builds, non-root runtime users, no secrets in `ARG`/`ENV`/layers, `.dockerignore` excludes local env/secret directories.
 - **Staging isolation:** staging uses a separate compose overlay, `DEPLOY_ENV=staging` guard, environment-gated workflow, and per-service file secrets from `SECRETS_DIR`; no production secret path is referenced by the staging workflow.
+- **Secret-file ownership:** the backend/worker images run as non-root UID/GID 1000 so the host-generated `runtime-secrets/` files (mode `0600`) remain readable without loosening permissions. On a host whose deployment UID differs, provision the secret files owned by the container UID (or rebuild with a matching `USER`) rather than making them world-readable.
 
 Remaining accepted risk: Docker Compose file secrets are bind mounts, not an encrypted vault; host directory permissions and the external secret manager remain the security boundary.

@@ -29,7 +29,7 @@ Timestamp: 2026-12-12 (local verification; staging/live runs are labelled separa
 
 ## Evidence files
 
-- `artifacts/deployments/smoke-20261211T071031Z.log` — final local synthetic smoke run.
+- `artifacts/deployments/smoke-20261211T074151Z.log` — final local synthetic smoke run.
 - `artifacts/test-reports/evaluation/` — committed routing/retrieval reports with dataset SHA and `source=fixture:deterministic-baseline-port`.
 - `docs/demo/DEMO.md` — repeatable five-minute walkthrough and limitations.
 - `docs/OBSERVABILITY.md` — trace propagation, metrics catalogue, alerts, runbook.

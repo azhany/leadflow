@@ -9,7 +9,7 @@ RUN go build -trimpath -ldflags="-s -w" -o /out/worker ./cmd/worker
 
 FROM alpine:3.22
 RUN apk upgrade --no-cache && apk add --no-cache ca-certificates tzdata \
-    && adduser -D -u 10001 app
+    && adduser -D -u 1000 app
 COPY --from=build /out/worker /usr/local/bin/worker
 USER app
 EXPOSE 9100

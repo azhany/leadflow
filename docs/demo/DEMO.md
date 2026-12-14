@@ -102,3 +102,56 @@ Open `artifacts/test-reports/evaluation/`:
 6. The demo UI is intentionally small: no CRM, calendar, customer login or FAQ editor.
 7. The synthetic corpus is small; do not infer production accuracy from fixture metrics. Expand and re-evaluate before live use.
 8. `ROUTE-036` is a documented false auto-reply in the expanded dataset; `ROUTE-041/043` are documented reason-level calibration gaps (`testdata/README.md`). They are not silently relabelled.
+
+## 6. Live OpenRouter mode (opt-in)
+
+The default demo is deterministic and makes no provider calls. To exercise the live Decisions API:
+
+1. **Create the key file (never commit or echo it).** The worker reads the file-mount, not a command-line flag:
+   ```sh
+   printf '%s' 'YOUR_OPENROUTER_KEY' > runtime-secrets/openrouter_api_key
+   chmod 600 runtime-secrets/openrouter_api_key
+   ```
+   The container image runs as non-root UID 1000, matching the host-generated secret files. Do not put the key in `.env`, `VITE_*`, a Dockerfile, or shell history.
+
+2. **Pick current model IDs.** The catalogue is mutable; verify before each run:
+   ```sh
+   curl -sS 'https://openrouter.ai/api/v1/models?output_modalities=decisions' \
+     | python3 -c 'import json,sys; [print(m["id"], m["name"]) for m in json.load(sys.stdin)["data"]]'
+   ```
+   Verified available on 2026-12-11: `typesafe/jev-1.14`, `cloudflare/clef-flash`, `cloudflare/clef`. Prefer an explicit pinned ID (not a `latest` alias) for comparisons.
+
+3. **Configure and restart the worker:**
+   ```sh
+   # in the gitignored root .env, or as one-off environment variables
+   DECISION_PROVIDER=openrouter
+   OPENROUTER_DECISIONS_MODEL=typesafe/jev-1.14
+   # optional: enables generated sales summaries; leave the placeholder to keep deterministic fallback
+   OPENROUTER_CHAT_MODEL=<pinned chat model ID from /api/v1/models?output_modalities=text>
+
+   DECISION_PROVIDER=openrouter \
+   OPENROUTER_DECISIONS_MODEL=typesafe/jev-1.14 \
+   docker compose --profile app up -d --force-recreate worker
+   ```
+   Watch the startup log for `"provider":"openrouter"` and `"summary_model_set":true|false`.
+
+4. **Exercise and verify:**
+   ```sh
+   docker compose exec -T backend php artisan leads:simulate \
+     "Can I book a deep clean this Saturday?" --customer=+60-12-9300001
+   docker compose exec -T postgres psql -U lead_agent_app -d lead_agent -c \
+     "select provider,requested_model,returned_model,request_id,schema_version,outcome,reason,latency_ms,usage from agent_decisions order by created_at desc limit 3;"
+   ```
+   The recorded `requested_model` / `returned_model` can differ (provider snapshot routing); both are persisted. `usage.cost` appears when OpenRouter returns it.
+
+5. **Failure checks:** a 401/403 is treated as a configuration alert (no retry storm) and the worker fails closed to an `AI_PROVIDER_FAILURE` handoff. A timeout/429/5xx uses bounded retries then the same fail-closed path. Use `DECISION_PROVIDER=fake_failure` to demonstrate the fallback without a live provider.
+
+6. **Optional evaluation:** pin the same model for a manual, synthetic-only run:
+   ```sh
+   OPENROUTER_API_KEY_FILE="$PWD/runtime-secrets/openrouter_api_key" \
+   .venv/bin/python evaluation/scripts/evaluate_routing.py \
+     --live --model typesafe/jev-1.14 --max-calls 10 --min-interval 2
+   ```
+   Live mode is blocked in CI and refuses non-synthetic datasets.
+
+To return to the safe default: set `DECISION_PROVIDER=deterministic`, recreate the worker, and leave the key file unset/unusable.
