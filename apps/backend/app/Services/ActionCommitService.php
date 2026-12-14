@@ -7,11 +7,13 @@ use App\Enums\ConversationStatus;
 use App\Models\AgentDecision;
 use App\Models\AuditEvent;
 use App\Models\Conversation;
+use App\Models\CustomerSession;
 use App\Models\FaqEntry;
 use App\Models\InboundEvent;
 use App\Models\Message;
 use App\Models\OutboundMessage;
 use App\Models\SalesHandoff;
+use App\Models\SimulatedDelivery;
 use App\Services\Routing\DeterministicRoutingPolicy;
 use App\Services\Routing\RoutingOutcome;
 use Illuminate\Support\Facades\DB;
@@ -59,7 +61,7 @@ class ActionCommitService
                 return $this->ignoreSalesOwned($locked, $lockedEvent);
             }
 
-            $latestUserMessage = $this->latestUserMessage($locked);
+            $latestUserMessage = $this->latestUserMessage($locked, $lockedEvent);
             $faqs = FaqEntry::query()->activeApproved($locked->business_id)->get();
 
             $started = hrtime(true);
@@ -148,7 +150,7 @@ class ActionCommitService
         if ($proposal->action === ActionProposal::SEND_FAQ_REPLY) {
             $faq = $proposal->faqKey === null
                 ? null
-                : FaqEntry::query()->activeApproved($locked->business_id)->where('faq_key', $proposal->faqKey)->first();
+                : FaqEntry::query()->activeApproved($locked->business_id)->where('faq_key', $proposal->faqKey)->sharedLock()->first();
 
             $staleEvidence = $faq !== null
                 && (($proposal->faqId !== null && $proposal->faqId !== (string) $faq->getKey())
@@ -215,6 +217,7 @@ class ActionCommitService
 
         $locked->version = $locked->version + 1;
         $locked->save();
+        SimulatedDelivery::queue($message, $locked);
 
         $this->recordDecision($event, 'AUTO_REPLY', $proposal->decisionReason ?? 'faq_match', $faq->faq_key, $proposal->score, $locked->version, $proposal->policyVersion, $latencyMs, $proposal->model, $proposal->provider, $proposal->decision);
         $this->markProcessed($event);
@@ -241,7 +244,7 @@ class ActionCommitService
         $handoffReason = $proposal->reason ?? 'UNCERTAIN_INTENT';
 
         $messageCount = Message::query()->where('conversation_id', $locked->getKey())->count();
-        $latestUserMessage = $this->latestUserMessage($locked);
+        $latestUserMessage = $this->latestUserMessage($locked, $event);
 
         $summary = $proposal->summary ?: sprintf(
             'Conversation with customer %s: %d message(s). Latest customer message: "%s".',
@@ -318,11 +321,14 @@ class ActionCommitService
         return new ActionCommitResult(ActionCommitResult::ALREADY_COMPLETED, null, null, null, $locked->version, null);
     }
 
-    private function latestUserMessage(Conversation $locked): string
+    private function latestUserMessage(Conversation $locked, InboundEvent $event): string
     {
-        return Message::query()
-            ->where('conversation_id', $locked->getKey())
-            ->where('direction', 'inbound')
+        $query = Message::query()->where('conversation_id', $locked->getKey())->where('direction', 'inbound');
+        if ($event->channel === CustomerSession::CHANNEL) {
+            return $query->where('source_event_id', $event->provider_event_id)->value('body') ?? '';
+        }
+
+        return $query
             ->orderByDesc('received_at')
             ->orderByDesc('id')
             ->value('body') ?? '';

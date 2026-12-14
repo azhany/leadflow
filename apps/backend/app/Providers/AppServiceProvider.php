@@ -49,6 +49,11 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        RateLimiter::for('demo-session', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
+        RateLimiter::for('demo-chat-traffic', fn (Request $request) => Limit::perMinute(600)->by($request->ip()));
+        RateLimiter::for('demo-chat-read', fn (Request $request) => Limit::perMinute(60)->by(strtolower((string) $request->route('sessionId'))));
+        RateLimiter::for('demo-chat-write', fn (Request $request) => Limit::perMinute(30)->by(strtolower((string) $request->route('sessionId'))));
+
         RateLimiter::for('webhook', fn (Request $request) => Limit::perMinute(
             (int) config('security.webhook.rate_limit_per_minute', 120)
         )->by('webhook:'.$request->ip()));

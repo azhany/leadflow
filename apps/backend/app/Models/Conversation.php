@@ -45,6 +45,11 @@ class Conversation extends Model
         return $this->hasMany(Message::class)->orderBy('received_at')->orderBy('created_at')->orderBy('id');
     }
 
+    public function handoffs(): HasMany
+    {
+        return $this->hasMany(SalesHandoff::class);
+    }
+
     public function canBotAct(): bool
     {
         return $this->status === ConversationStatus::Open && $this->owner === ConversationOwner::Bot;

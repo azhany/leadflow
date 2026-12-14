@@ -598,3 +598,8 @@ Store generated evidence (not secrets or customer PII) under a versioned `artifa
 - Security scan summaries.
 
 Do not commit raw provider credentials, unredacted customer messages, private keys, complete authorisation headers or raw production traces.
+
+
+## MVP v2 customer chat
+
+[Product acceptance cases](docs/PRODUCT_TEST_PLAN.md) map to `CustomerSessionTest`, `SimulatedDeliveryTest`, `CustomerJourneyTest` and the Playwright suite. Run `scripts/test-customer-chat.sh` on a host that supports local listeners and Chromium. The local browser fixture is deterministic and uses temporary SQLite. The staged smoke uses the real application stack and a synthetic sales account supplied via environment variables. See the [sprint review](docs/sprints/SPRINT-07.md) for recorded execution.

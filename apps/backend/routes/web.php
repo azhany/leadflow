@@ -3,6 +3,7 @@
 use App\Http\Controllers\MetricsController;
 use App\Http\Controllers\Sales\SalesAuthController;
 use App\Http\Controllers\Sales\SalesInboxController;
+use App\Http\Controllers\Sales\SalesReplyController;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 
@@ -32,6 +33,10 @@ Route::prefix('sales/api')->group(function () {
     Route::middleware('sales.auth')->group(function () {
         Route::get('/handoffs', [SalesInboxController::class, 'index'])->name('sales.handoffs.index');
         Route::get('/conversations/{conversationId}', [SalesInboxController::class, 'show'])->name('sales.conversations.show');
+        Route::post('/conversations/{conversationId}/messages', [SalesReplyController::class, 'send'])
+            ->whereUuid('conversationId');
+        Route::post('/conversations/{conversationId}/messages/{messageId}/retry', [SalesReplyController::class, 'retry'])
+            ->whereUuid(['conversationId', 'messageId']);
         Route::post('/handoffs/{handoffId}/claim', [SalesInboxController::class, 'claim'])->name('sales.handoffs.claim');
         Route::post('/handoffs/{handoffId}/close', [SalesInboxController::class, 'close'])->name('sales.handoffs.close');
     });

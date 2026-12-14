@@ -137,6 +137,27 @@ jobs:
           npm run type-check
           npm run build
 
+  customer-chat:
+    name: Customer chat browser journey
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: shivammathur/setup-php@accd6127cb78bee3e8082180cb391013d204ef9f
+        with:
+          php-version: "8.4"
+          extensions: mbstring, dom, curl, fileinfo, pdo_sqlite, sqlite3, zip
+          coverage: none
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/frontend/package-lock.json
+      - run: composer install --no-interaction --prefer-dist --no-progress
+        working-directory: apps/backend
+      - run: npm ci && npx playwright install --with-deps chromium
+        working-directory: apps/frontend
+      - run: scripts/test-customer-chat.sh
+
   contracts-and-datasets:
     name: Contracts and dataset validation
     runs-on: ubuntu-latest

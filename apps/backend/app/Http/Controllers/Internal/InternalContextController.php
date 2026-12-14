@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Internal;
 
 use App\Http\Controllers\Controller;
 use App\Models\Conversation;
+use App\Models\CustomerSession;
 use App\Models\InboundEvent;
 use App\Models\Message;
 use App\Services\Retrieval\FaqSearchService;
@@ -23,11 +24,16 @@ class InternalContextController extends Controller
 
         $conversation = Conversation::query()->findOrFail($event->conversation_id);
 
-        $historyRows = Message::query()
-            ->where('conversation_id', $conversation->getKey())
-            ->orderByDesc('received_at')
-            ->orderByDesc('id')
-            ->limit(20)
+        $historyQuery = Message::query()->where('conversation_id', $conversation->getKey());
+        if ($event->channel === CustomerSession::CHANNEL) {
+            $position = (clone $historyQuery)->where('direction', 'inbound')
+                ->where('source_event_id', $event->provider_event_id)->value('chat_position');
+            $historyQuery->where('chat_position', '<=', $position ?? 0)->orderByDesc('chat_position');
+        } else {
+            $historyQuery->orderByDesc('received_at')->orderByDesc('id');
+        }
+
+        $historyRows = $historyQuery->limit(20)
             ->get()
             ->reverse()
             ->values();

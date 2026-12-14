@@ -22,20 +22,20 @@ export function setCsrfToken(token: string): void {
   csrfToken = token
 }
 
-async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+export async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const headers = new Headers(options.headers ?? {})
   headers.set('Accept', 'application/json')
 
   if (options.method && options.method !== 'GET') {
     headers.set('Content-Type', 'application/json')
-    if (csrfToken) {
+    if (csrfToken && options.credentials !== 'omit') {
       headers.set('X-CSRF-TOKEN', csrfToken)
     }
   }
 
   const response = await fetch(path, {
-    ...options,
     credentials: 'same-origin',
+    ...options,
     headers,
   })
 

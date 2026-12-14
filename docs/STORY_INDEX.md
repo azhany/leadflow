@@ -35,26 +35,26 @@
 | [STORY-027 — Harden webhook, internal APIs and AI input handling](stories/STORY-027.md) | [EPIC-07](epics/EPIC-07.md) | [SPRINT-05](sprints/SPRINT-05.md) | MUST | 5 | STORY-005, STORY-014, STORY-026 |
 | [STORY-028 — Deploy immutable images to staging and run smoke tests](stories/STORY-028.md) | [EPIC-08](epics/EPIC-08.md) | [SPRINT-06](sprints/SPRINT-06.md) | MUST | 5 | STORY-004, STORY-015, STORY-026, STORY-027 |
 | [STORY-029 — Implement blue/green release and rehearse rollback](stories/STORY-029.md) | [EPIC-08](epics/EPIC-08.md) | [SPRINT-06](sprints/SPRINT-06.md) | COULD | 5 | STORY-028 |
-| [STORY-030 — Prepare the repeatable interview demonstration and evidence pack](stories/STORY-030.md) | [EPIC-08](epics/EPIC-08.md) | [SPRINT-06](sprints/SPRINT-06.md) | MUST | 3 | STORY-017, STORY-018, STORY-023, STORY-025, STORY-028 |
+| [STORY-030 — Prepare the repeatable interview demonstration and evidence pack](stories/STORY-030.md) | [EPIC-08](epics/EPIC-08.md) | [SPRINT-06](sprints/SPRINT-06.md) | MUST | 3 | STORY-017, STORY-018, STORY-023, STORY-025, STORY-028 | BACKLOG |
 
 ## Ready-to-pull guidance
 
 A story is `READY` only when its dependencies are `DONE`, acceptance criteria are understood, required fixtures/contracts exist, and the team has capacity. Pull stories in dependency order; optional `COULD` stories must not displace case-study `MUST` outcomes.
 
-## New MVP v2 stories (all BACKLOG, 2026-12-14)
+## MVP v2 stories
 
 The original 30 story IDs and completion/carry-over history remain unchanged. **Total IDs now 41**, including 11 new proposed stories.
 
-| Story | Epic | Sprint | Points |
-|---|---|---|---:|
-| [STORY-031 — Create the synthetic customer web-chat interface](stories/STORY-031.md) | 09 | 07 | 5 |
-| [STORY-032 — Create scoped visitor sessions and shared inbound ingestion](stories/STORY-032.md) | 09 | 07 | 5 |
-| [STORY-033 — Implement durable simulated outbound delivery adapter](stories/STORY-033.md) | 09 | 07 | 8 |
-| [STORY-034 — Expose session-scoped ordered customer timeline](stories/STORY-034.md) | 09 | 07 | 3 |
-| [STORY-035 — Add sales human reply composer with ownership guard](stories/STORY-035.md) | 10 | 07 | 5 |
-| [STORY-036 — Demonstrate complete two-way conversation and failures](stories/STORY-036.md) | 10 | 07 | 5 |
-| [STORY-037 — Add approved FAQ draft/edit/approval UI](stories/STORY-037.md) | 11 | 08 | 5 |
-| [STORY-038 — Add single-business approved facts configuration](stories/STORY-038.md) | 11 | 08 | 3 |
-| [STORY-039 — Show all conversations in one sales inbox](stories/STORY-039.md) | 10 | 08 | 5 |
-| [STORY-040 — Build sample business setup and simple outcomes dashboard](stories/STORY-040.md) | 11 | 08 | 3 |
-| [STORY-041 — Refresh documentation and end-to-end release verification](stories/STORY-041.md) | 11 | 08 | 3 |
+| Story | Epic | Sprint | Points | Status |
+|---|---|---|---:|---|
+| [STORY-031 — Create the synthetic customer web-chat interface](stories/STORY-031.md) | 09 | 07 | 5 | REVIEW |
+| [STORY-032 — Create scoped visitor sessions and shared inbound ingestion](stories/STORY-032.md) | 09 | 07 | 5 | DONE |
+| [STORY-033 — Implement durable simulated outbound delivery adapter](stories/STORY-033.md) | 09 | 07 | 8 | REVIEW |
+| [STORY-034 — Expose session-scoped ordered customer timeline](stories/STORY-034.md) | 09 | 07 | 3 | REVIEW |
+| [STORY-035 — Add sales human reply composer with ownership guard](stories/STORY-035.md) | 10 | 07 | 5 | REVIEW |
+| [STORY-036 — Demonstrate complete two-way conversation and failures](stories/STORY-036.md) | 10 | 07 | 5 | BLOCKED |
+| [STORY-037 — Add approved FAQ draft/edit/approval UI](stories/STORY-037.md) | 11 | 08 | 5 | BACKLOG |
+| [STORY-038 — Add single-business approved facts configuration](stories/STORY-038.md) | 11 | 08 | 3 | BACKLOG |
+| [STORY-039 — Show all conversations in one sales inbox](stories/STORY-039.md) | 10 | 08 | 5 | BACKLOG |
+| [STORY-040 — Build sample business setup and simple outcomes dashboard](stories/STORY-040.md) | 11 | 08 | 3 | BACKLOG |
+| [STORY-041 — Refresh documentation and end-to-end release verification](stories/STORY-041.md) | 11 | 08 | 3 | BACKLOG |

@@ -54,6 +54,8 @@ export interface ConversationDetail {
     claimed_at: string | null
     closed_at: string | null
   } | null
+  can_reply: boolean
+  deliveries: { message_id: string; status: string; body: string; type: string }[]
   transcript: TranscriptMessage[]
 }
 

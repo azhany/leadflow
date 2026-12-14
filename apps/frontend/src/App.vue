@@ -2,13 +2,17 @@
 import { onMounted, ref } from 'vue'
 import { fetchSession, logout, setCsrfToken } from './api'
 import type { SessionResponse } from './types'
+import { useRoute } from 'vue-router'
 import LoginView from './views/LoginView.vue'
 
+const route = useRoute()
 const session = ref<SessionResponse | null>(null)
 const loading = ref(true)
 const error = ref('')
 
-onMounted(async () => {
+async function loadSession(): Promise<void> {
+  loading.value = true
+  error.value = ''
   try {
     session.value = await fetchSession()
   } catch {
@@ -16,6 +20,10 @@ onMounted(async () => {
   } finally {
     loading.value = false
   }
+}
+
+onMounted(() => {
+  if (route.name !== 'customer-chat') void loadSession()
 })
 
 function onAuthenticated(next: SessionResponse): void {
@@ -30,7 +38,8 @@ async function onLogout(): Promise<void> {
 </script>
 
 <template>
-  <div class="app-shell">
+  <router-view v-if="route.name === 'customer-chat'" />
+  <div v-else class="app-shell">
     <header class="app-header">
       <div>
         <p class="eyebrow">LeadFlow</p>

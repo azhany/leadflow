@@ -1,5 +1,5 @@
 # LeadFlow MVP v2 — Product Test Matrix
-**Status:** Proposed test specifications, NOT yet executable/passing. Preserve existing IDs in root `TESTING.md`.
+**Status:** Sprint 07 Laravel acceptance coverage is executable. Browser and staging evidence is pending. The [sprint review](sprints/SPRINT-07.md) records execution status.
 
 | ID | Scenario | Expected result |
 |---|---|---|

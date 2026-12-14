@@ -259,6 +259,6 @@ The implementation is ready for the second interview only when all of the follow
 
 The starter fixture set is synthetic and intentionally small. Expand and review the labelled dataset before using it to select production confidence thresholds or claim statistical model quality.
 
-## Proposed MVP v2 extension (2026-12-14)
+## MVP v2 extension (2026-12-14)
 
-The original case-study requirements FR-001..016 remain. For a full product demo add FR-017 scoped synthetic customer sessions, FR-018 channel-delivered FAQ replies with receipts, FR-019 retry-safe dispatch, FR-020 manual sales response, FR-021 ordered two-sided timeline, FR-022 admin-controlled FAQ lifecycle, FR-023 staging/browser smoke for actual delivery. **Persisted outbound reply ≠ delivered reply.** See [MVP spec](PRODUCT_MVP_V2.md), [gap review](PRODUCT_GAP_ANALYSIS.md), and [CHAT tests](PRODUCT_TEST_PLAN.md). These are planned, not yet implemented.
+The original case-study requirements FR-001..016 remain. For a full product demo add FR-017 scoped synthetic customer sessions, FR-018 channel-delivered FAQ replies with receipts, FR-019 retry-safe dispatch, FR-020 manual sales response, FR-021 ordered two-sided timeline, FR-022 admin-controlled FAQ lifecycle, FR-023 staging/browser smoke for actual delivery. **Persisted outbound reply ≠ delivered reply.** See [MVP spec](PRODUCT_MVP_V2.md), [gap review](PRODUCT_GAP_ANALYSIS.md), and [CHAT tests](PRODUCT_TEST_PLAN.md). See the [Sprint 07 review](sprints/SPRINT-07.md) for implementation and verification status.

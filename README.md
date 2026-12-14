@@ -149,3 +149,10 @@ The original brief's scorecard is 35 points solution design, 35 points AI knowle
 ## Proposed customer-facing micro-MVP (December 2026)
 
 The existing backend **does** commit approved FAQ auto-replies and sales handoffs, but currently lacks a customer-visible delivered two-way chat and manual sales response composer. See [gap review](docs/PRODUCT_GAP_ANALYSIS.md), [MVP specification](docs/PRODUCT_MVP_V2.md), [product tests](docs/PRODUCT_TEST_PLAN.md), and new [EPIC-09..11 / SPRINT-07..08 / STORY-031..041](docs/STORY_INDEX.md). These are proposals and not yet implemented; historical feature status remains unchanged.
+
+
+## Synthetic customer chat
+
+Open `/demo/chat` on the Vue frontend after migrating and seeding the local stack. Ask about Saturday hours, then ask to book. Sign in at `/handoffs` with the synthetic sales account, claim the conversation and send a reply. The reply appears in the same customer chat after the simulated channel acknowledges delivery.
+
+Run `scripts/test-customer-chat.sh` after installing the backend and frontend dependencies and running `npx playwright install chromium` in `apps/frontend`. The browser fixture uses an isolated SQLite database and deterministic worker outcomes. To smoke-test a seeded deployment, set `LEADFLOW_CHAT_SMOKE_URL`, `DEMO_SALES_EMAIL` and `DEMO_SALES_PASSWORD` in the environment before running the same script. See [Sprint 07 verification](docs/sprints/SPRINT-07.md).

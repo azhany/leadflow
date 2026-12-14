@@ -5,8 +5,10 @@ namespace App\Services;
 use App\Enums\ConversationStatus;
 use App\Models\AuditEvent;
 use App\Models\Conversation;
+use App\Models\CustomerSession;
 use App\Models\Message;
 use App\Models\SalesHandoff;
+use App\Models\SimulatedDelivery;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
@@ -55,7 +57,7 @@ class SalesInboxService
     /**
      * @return array<string, mixed>|null
      */
-    public function detail(string $conversationId): ?array
+    public function detail(string $conversationId, ?User $user = null): ?array
     {
         $conversation = Conversation::query()->find($conversationId);
 
@@ -106,7 +108,20 @@ class SalesInboxService
                 'claimed_at' => $this->iso($handoff->claimed_at),
                 'closed_at' => $this->iso($handoff->closed_at),
             ],
+            'can_reply' => $user !== null && $handoff !== null && $handoff->status === 'claimed'
+                && $conversation->status === ConversationStatus::SalesOwned
+                && $conversation->channel === CustomerSession::CHANNEL
+                && (int) $handoff->claimed_by_user_id === (int) $user->getKey(),
             'transcript' => $messages,
+            'deliveries' => SimulatedDelivery::query()
+                ->whereHas('outboundMessage', fn ($query) => $query->where('conversation_id', $conversationId))
+                ->with('outboundMessage')->orderByDesc('next_attempt_at')->limit(100)->get()
+                ->map(fn (SimulatedDelivery $delivery) => [
+                    'message_id' => $delivery->getKey(),
+                    'type' => $delivery->outboundMessage?->type,
+                    'status' => $delivery->status,
+                    'body' => $delivery->outboundMessage?->body,
+                ])->all(),
         ];
     }
 

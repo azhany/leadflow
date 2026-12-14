@@ -38,6 +38,8 @@ return [
         'read_write_timeout' => (float) env('RABBITMQ_READ_WRITE_TIMEOUT', 5.0),
     ],
 
+    'simulated_channel_available' => (bool) env('SIMULATED_CHANNEL_AVAILABLE', true),
+
     'outbox' => [
         'batch_size' => (int) env('OUTBOX_BATCH_SIZE', 20),
         'max_attempts' => (int) env('OUTBOX_MAX_ATTEMPTS', 8),

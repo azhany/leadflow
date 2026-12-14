@@ -36,3 +36,7 @@ artifacts/test-reports/*
 .vscode/
 *.tsbuildinfo
 apps/backend/lead_agent
+
+# Browser test output
+/apps/frontend/test-results/
+/apps/frontend/playwright-report/

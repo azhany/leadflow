@@ -1,5 +1,5 @@
 # LeadFlow MVP v2 — AI Chat + Human Takeover
-**Status:** PROPOSED, not implemented.
+**Status:** Sprint 07 in progress.
 
 ## Product promise
 A small service business publishes approved FAQs. A simulated customer sends a question and **receives** the exact approved answer in the same browser conversation. Booking, custom quotes and uncertainty transfer the conversation to sales; staff can respond in that same thread.
@@ -30,10 +30,10 @@ Inbox --> Commit
 
 Laravel continues to own all business state. Go does not write directly to domain tables. Do not bypass current webhook semantics; extract/reuse ingestion service. Use existing session-authenticated sales API and CSRF.
 
-## Suggested endpoints (finalise schema and implement contract tests)
-- `POST /demo/api/sessions` — create opaque, expiring, synthetic visitor session; rate limited.
-- `POST /demo/api/sessions/{id}/messages` — scoped token; accepts inbound message, returns 202.
-- `GET /demo/api/sessions/{id}/messages?after=cursor` — only this session's ordered inbound + actually delivered outbound messages; polling sufficient.
+## API endpoints
+- `POST /api/demo/sessions` — returns 201 with session ID, a bearer token and its 24-hour expiry. Rate limited.
+- `POST /api/demo/sessions/{id}/messages` — accepts JSON with `client_message_id` (UUID) and `text`. Returns 202 for accepted messages and exact retries, or 409 if the same ID is reused with changed text. Send the token in the Authorization header.
+- `GET /api/demo/sessions/{id}/messages?after=cursor` — only this session's ordered inbound + actually delivered outbound messages; polling sufficient.
 - `GET /sales/api/conversations` — authenticated sales inbox filter across all conversations.
 - `POST /sales/api/conversations/{id}/messages` — sales-owned only, CSRF, stable idempotency key and expected version; commit human response.
 - `/admin/api/faqs` — admin-only drafts, review, approval, retirement and version audit.

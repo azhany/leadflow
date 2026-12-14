@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $type
  * @property string $body
  * @property string $status
+ * @property array<string, mixed>|null $metadata
  * @property string|null $faq_entry_id
  */
 class OutboundMessage extends Model

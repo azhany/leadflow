@@ -159,3 +159,12 @@ Propagate `trace_id`, `event_id`, `conversation_id`, `message_id` and `worker_at
 ## Proposed customer-facing message delivery extension
 
 The existing Laravel action commit creates `outbound_messages`. Add durable dispatch + idempotent simulated adapter, delivery receipt/status, a scoped customer timeline and sales human reply API. Continue to route all mutations through Laravel; Go only proposes; recheck bot ownership immediately before delayed dispatch. See [MVP v2 architecture](PRODUCT_MVP_V2.md). No real channel or tunnel service is needed.
+
+
+## Synthetic customer chat
+
+Laravel issues an expiring token scoped to one demo conversation and authenticates it by digest. Browser messages use the same atomic inbound event, message and RabbitMQ outbox writes as webhook ingestion. The worker sees chat context ordered through the triggering message even if later messages are already queued.
+
+The publisher process also dispatches synthetic outbound actions. Each web-chat action creates a durable pending delivery row. The dispatcher revalidates conversation ownership and FAQ evidence under the conversation lock. A simulated acknowledgement and its visible outbound message commit together. Delivery retries use the same outbound ID. Timeline positions are allocated while holding the conversation lock so cursor polling follows publication order, including when acknowledgements arrive out of sequence.
+
+Sales can reply once they claim a sales-owned web-chat conversation. The sales session and its CSRF token authorize the request, and the final transaction checks the claim, expected version and replay key.

@@ -14,6 +14,9 @@ from jsonschema import Draft202012Validator, FormatChecker, ValidationError
 ROOT = Path(__file__).resolve().parent
 
 FIXTURE_TO_SCHEMA = {
+    "customer-message-request.json": "customer-message-request.schema.json",
+    "customer-message-invalid.json": "customer-message-request.schema.json",
+    "customer-session-response.json": "customer-session-response.schema.json",
     "webhook-event.json": "webhook-event.schema.json",
     "webhook-event-bm-emoji.json": "webhook-event.schema.json",
     "webhook-missing-event-id.json": "webhook-event.schema.json",

@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Services\Messaging\OutboxPublisher;
+use App\Services\Messaging\SimulatedDeliveryDispatcher;
 use Illuminate\Console\Command;
 
 class OutboxPublishCommand extends Command
@@ -11,7 +12,7 @@ class OutboxPublishCommand extends Command
 
     protected $description = 'Publish pending outbox events to RabbitMQ (publisher-confirm, leased claims)';
 
-    public function handle(OutboxPublisher $publisher): int
+    public function handle(OutboxPublisher $publisher, SimulatedDeliveryDispatcher $deliveries): int
     {
         $limit = $this->option('limit') !== null ? (int) $this->option('limit') : null;
 
@@ -30,6 +31,7 @@ class OutboxPublishCommand extends Command
         }
 
         while (true) {
+            $deliveries->dispatchBatch();
             $this->drain($publisher, $limit, single: false);
             if (function_exists('pcntl_signal_dispatch')) {
                 pcntl_signal_dispatch();

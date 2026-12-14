@@ -24,9 +24,9 @@ class SalesInboxController extends Controller
         ]);
     }
 
-    public function show(string $conversationId): JsonResponse
+    public function show(string $conversationId, Request $request): JsonResponse
     {
-        $detail = $this->inbox->detail($conversationId);
+        $detail = $this->inbox->detail($conversationId, $request->user());
 
         if ($detail === null) {
             return response()->json(['error' => 'conversation_not_found'], 404);
