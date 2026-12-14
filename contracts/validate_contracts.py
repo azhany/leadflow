@@ -14,6 +14,9 @@ from jsonschema import Draft202012Validator, FormatChecker, ValidationError
 ROOT = Path(__file__).resolve().parent
 
 FIXTURE_TO_SCHEMA = {
+    "admin-faq-draft-request.json": "admin-faq-draft-request.schema.json",
+    "admin-faq-draft-invalid.json": "admin-faq-draft-request.schema.json",
+    "sales-conversations-response.json": "sales-conversations-response.schema.json",
     "customer-message-request.json": "customer-message-request.schema.json",
     "customer-message-invalid.json": "customer-message-request.schema.json",
     "customer-session-response.json": "customer-session-response.schema.json",

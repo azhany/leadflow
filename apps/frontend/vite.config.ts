@@ -7,6 +7,7 @@ export default defineConfig({
     host: '0.0.0.0',
     port: 5173,
     proxy: {
+      '/admin/api': { target: 'http://127.0.0.1:8000', changeOrigin: false },
       '/api/demo': { target: 'http://127.0.0.1:8000', changeOrigin: false },
       '/sales': { target: 'http://127.0.0.1:8000', changeOrigin: false },
       '/health': { target: 'http://127.0.0.1:8000', changeOrigin: false },

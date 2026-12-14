@@ -54,6 +54,36 @@ class SalesInboxService
         })->all();
     }
 
+    public function listConversations(?string $status, ?string $before, int $limit): array
+    {
+        $query = Conversation::query()->where('business_id', ConversationService::DEFAULT_BUSINESS_ID)
+            ->withCount(['simulatedDeliveries as failed_deliveries' => fn ($q) => $q->where('simulated_deliveries.status', 'failed')])
+            ->orderByDesc('id');
+
+        if ($status !== null) {
+            $query->where('status', $status);
+        }
+        if ($before !== null) {
+            $query->where('id', '<', $before);
+        }
+
+        $rows = $query->limit($limit + 1)->get();
+        $hasMore = $rows->count() > $limit;
+        $page = $rows->take($limit);
+
+        return [
+            'conversations' => $page->map(fn (Conversation $conversation) => [
+                'id' => $conversation->id,
+                'customer_ref' => $conversation->customer_ref,
+                'channel' => $conversation->channel,
+                'status' => $conversation->status->value,
+                'owner' => $conversation->owner->value,
+                'failed_deliveries' => (int) $conversation->getAttribute('failed_deliveries'),
+            ])->all(),
+            'next_cursor' => $hasMore ? $page->last()->id : null,
+        ];
+    }
+
     /**
      * @return array<string, mixed>|null
      */
@@ -72,10 +102,11 @@ class SalesInboxService
             ->orderByDesc('id')
             ->first();
 
-        $messages = Message::query()
-            ->where('conversation_id', $conversation->getKey())
-            ->orderBy('received_at')
-            ->orderBy('id')
+        $history = Message::query()->where('conversation_id', $conversation->getKey());
+        if ($conversation->channel === CustomerSession::CHANNEL) {
+            $history->orderBy('chat_position');
+        }
+        $messages = $history->orderBy('received_at')->orderBy('id')
             ->get()
             ->map(function (Message $message): array {
                 return [

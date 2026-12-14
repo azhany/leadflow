@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 
 /**
  * @property string $id
@@ -48,6 +49,14 @@ class Conversation extends Model
     public function handoffs(): HasMany
     {
         return $this->hasMany(SalesHandoff::class);
+    }
+
+    /** @return HasManyThrough<SimulatedDelivery, OutboundMessage, $this> */
+    public function simulatedDeliveries(): HasManyThrough
+    {
+        return $this->hasManyThrough(
+            SimulatedDelivery::class, OutboundMessage::class, 'conversation_id', 'outbound_message_id',
+        );
     }
 
     public function canBotAct(): bool

@@ -90,6 +90,10 @@ test('approved FAQ, booking handoff and one delivered sales reply (CHAT-002, CHA
     await page.reload()
     await expect(page.getByText(approvedAnswer, { exact: true })).toHaveCount(1)
     await expect(page.getByText(reply, { exact: true })).toHaveCount(1)
+    await sales.getByRole('link', { name: 'Conversations', exact: true }).click()
+    await expect(sales.getByRole('heading', { name: 'All conversations' })).toBeVisible()
+    await sales.getByLabel('Status').selectOption('SALES_OWNED')
+    await expect(sales.locator(`a[href="/conversations/${handoffs[0].conversation_id}"]`)).toBeVisible()
   } finally {
     await salesContext.close()
   }

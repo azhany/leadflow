@@ -160,8 +160,8 @@ onUnmounted(() => clearInterval(refreshTimer))
 
 <template>
   <section aria-labelledby="detail-heading">
-    <button type="button" class="link-button back-link" @click="router.push('/handoffs')">
-      ← Back to handoffs
+    <button type="button" class="link-button back-link" @click="router.push('/inbox')">
+      ← Back to conversations
     </button>
 
     <p v-if="loading" role="status">Loading conversation…</p>

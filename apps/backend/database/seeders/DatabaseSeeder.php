@@ -14,7 +14,7 @@ class DatabaseSeeder extends Seeder
         $this->call(SalesUserSeeder::class);
 
         try {
-            app(FaqFixtureImporter::class)->import(base_path('../../testdata/faq-fixture.json'));
+            app(FaqFixtureImporter::class)->import(FaqFixtureImporter::samplePath(), missingOnly: true);
         } catch (Throwable $e) {
             // FAQ fixture is optional in packaged images; seed it explicitly
             // with `php artisan faq:import` when it is available.

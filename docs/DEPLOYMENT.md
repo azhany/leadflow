@@ -137,3 +137,10 @@ Implemented rollback:
 A rollback is not complete because a script exists. Rehearse it at least once in the demo environment: deploy a known-good version, deploy a deliberately failing candidate, demonstrate that traffic remains on or returns to the known-good version, then run the smoke test and capture the evidence.
 
 Evidence belongs in `artifacts/deployments/` (smoke log + current/previous tags) and `docs/demo/EVIDENCE.md`. In this environment, the staging host is not provisioned, so the rehearsal is explicitly recorded as **pending**, not claimed as passed.
+
+
+## Staged browser smoke
+
+The staging workflow can also run the customer chat browser test after the existing deployment smoke. Configure `STAGING_CHAT_SMOKE_URL` with the HTTPS Vue frontend URL reachable by the runner, `STAGING_SMOKE_SALES_EMAIL` with the synthetic sales account, and `STAGING_SMOKE_SALES_PASSWORD` as a staging environment secret. The run checks the bot answer, booking handoff, sales reply and the customer timeline after reload. It creates synthetic conversations and leaves approved FAQ contents unchanged. The browser fixture uses the seeded Saturday hours question and expects the canonical fixture wording.
+
+On operator-controlled hosts the same test can run through `scripts/test-customer-chat.sh` with `LEADFLOW_CHAT_SMOKE_URL`, `DEMO_SALES_EMAIL` and `DEMO_SALES_PASSWORD` already set in the environment. Keep test data synthetic. [Sprint 08 review](sprints/SPRINT-08.md)

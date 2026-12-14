@@ -169,6 +169,23 @@ jobs:
           fi
           ssh -i "$RUNNER_TEMP/staging_key" -o StrictHostKeyChecking=yes "$STAGING_USER@$STAGING_HOST" \
             "cd '$STAGING_APP_DIR' && git fetch --depth=1 origin '$IMAGE_TAG' && git checkout '$IMAGE_TAG' && DEPLOY_ENV=staging REGISTRY='$REGISTRY' IMAGE_TAG='$IMAGE_TAG' scripts/deploy-staging.sh --image-tag '$IMAGE_TAG'"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        if: vars.STAGING_CHAT_SMOKE_URL != ''
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/frontend/package-lock.json
+      - name: Install staged browser smoke dependencies
+        if: vars.STAGING_CHAT_SMOKE_URL != ''
+        working-directory: apps/frontend
+        run: npm ci && npx playwright install --with-deps chromium
+      - name: Verify acknowledged customer and sales replies in staging
+        if: vars.STAGING_CHAT_SMOKE_URL != ''
+        env:
+          LEADFLOW_CHAT_SMOKE_URL: ${{ vars.STAGING_CHAT_SMOKE_URL }}
+          DEMO_SALES_EMAIL: ${{ vars.STAGING_SMOKE_SALES_EMAIL }}
+          DEMO_SALES_PASSWORD: ${{ secrets.STAGING_SMOKE_SALES_PASSWORD }}
+        run: scripts/test-customer-chat.sh
       - name: Fetch smoke evidence
         if: always()
         env:

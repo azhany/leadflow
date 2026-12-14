@@ -1,5 +1,5 @@
 # LeadFlow MVP v2 — Product Test Matrix
-**Status:** Sprint 07 Laravel acceptance coverage is executable. Browser and staging evidence is pending. The [sprint review](sprints/SPRINT-07.md) records execution status.
+**Status:** Sprint 07 browser acceptance passed in CI. The [Sprint 08 review](sprints/SPRINT-08.md) records editorial, inbox and demo verification. Sprint 08 browser and staging smoke are pending.
 
 | ID | Scenario | Expected result |
 |---|---|---|

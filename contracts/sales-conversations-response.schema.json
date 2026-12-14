@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "conversations",
+    "next_cursor"
+  ],
+  "properties": {
+    "conversations": {
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "customer_ref",
+          "channel",
+          "status",
+          "owner",
+          "failed_deliveries"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "customer_ref": {
+            "type": "string"
+          },
+          "channel": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "OPEN",
+              "SALES_OWNED",
+              "CLOSED"
+            ]
+          },
+          "owner": {
+            "enum": [
+              "BOT",
+              "SALES"
+            ]
+          },
+          "failed_deliveries": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "next_cursor": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "uuid"
+    }
+  }
+}

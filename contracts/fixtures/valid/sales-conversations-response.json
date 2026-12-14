@@ -1,0 +1,13 @@
+{
+  "conversations": [
+    {
+      "id": "4bd294b4-821e-411d-b8c9-d60a514cac44",
+      "customer_ref": "demo-customer",
+      "channel": "simulated_web_chat",
+      "status": "SALES_OWNED",
+      "owner": "SALES",
+      "failed_deliveries": 1
+    }
+  ],
+  "next_cursor": null
+}

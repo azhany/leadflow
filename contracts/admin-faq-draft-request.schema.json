@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "revision",
+    "category",
+    "language",
+    "question",
+    "approved_answer"
+  ],
+  "properties": {
+    "revision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "category": {
+      "enum": [
+        "hours",
+        "service-area",
+        "policy",
+        "services",
+        "pricing",
+        "payment",
+        "other"
+      ]
+    },
+    "language": {
+      "enum": [
+        "en",
+        "ms"
+      ]
+    },
+    "question": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    },
+    "approved_answer": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+    }
+  }
+}

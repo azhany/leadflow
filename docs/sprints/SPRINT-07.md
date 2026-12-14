@@ -1,5 +1,5 @@
 # SPRINT-07 — Customer-to-Bot-to-Sales Vertical Slice
-**Status:** IN PROGRESS · **Stories:** STORY-031–036
+**Status:** BROWSER VERIFIED · STAGING PENDING · **Stories:** STORY-031–036
 
 ## Sequence
 1. STORY-032 customer session/ingestion contract (DONE).
@@ -22,4 +22,4 @@ The seeded Laravel feature tests exercise session creation, Saturday FAQ acknowl
 - `php artisan test` passed 126 tests with 599 assertions. Pint, PHPStan in debug mode, Vue lint, type-check, build and contract validation also passed.
 - `go vet ./...` passed. A fresh `go test -race -count=1 ./...` was blocked in suites that bind local HTTP test servers.
 - Docker socket access was denied. The deployed PostgreSQL, RabbitMQ and Go journey has no new runtime evidence.
-- Sprint 08 remains planned until the Sprint 07 browser journey is demonstrated.
+- GitHub Actions subsequently passed the seeded browser journey, Laravel PostgreSQL tests and Go checks for commit `6c37910`. The overall run failed at Composer audit because the scan job had no packages installed. The staging workflow requires a successful CI run. [CI run](https://github.com/azhany/leadflow/actions/runs/49287908576)

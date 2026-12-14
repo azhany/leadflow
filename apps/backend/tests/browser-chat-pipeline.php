@@ -2,6 +2,7 @@
 
 use App\Models\CustomerSession;
 use App\Models\InboundEvent;
+use App\Models\User;
 use App\Services\ActionCommitService;
 use App\Services\ActionProposal;
 use App\Services\Messaging\SimulatedDeliveryDispatcher;
@@ -17,6 +18,18 @@ if (! $app->environment('testing') || config('database.default') !== 'sqlite') {
 }
 
 [$eventId, $mode] = array_slice($argv, 1);
+
+if ($mode === 'setup-admin') {
+    $email = getenv('DEMO_ADMIN_EMAIL');
+    $password = getenv('DEMO_ADMIN_PASSWORD');
+    if (! $email || ! $password) {
+        throw new RuntimeException('Set the synthetic browser administrator credentials.');
+    }
+
+    User::create(['email' => $email, 'password' => $password, 'name' => 'Browser Test Admin', 'role' => 'admin']);
+
+    return;
+}
 
 if ($mode !== 'dispatch') {
     $event = InboundEvent::query()->where('channel', CustomerSession::CHANNEL)->findOrFail($eventId);

@@ -46,7 +46,11 @@ async function onLogout(): Promise<void> {
         <h1>Sales inbox</h1>
       </div>
       <div v-if="session?.authenticated" class="user-block">
-        <span class="ownership-badge">SALES</span>
+        <span class="ownership-badge">{{ session.user?.role.toUpperCase() }}</span>
+        <router-link to="/inbox">Conversations</router-link>
+        <router-link to="/handoffs">Handoffs</router-link>
+        <router-link v-if="session.user?.role === 'admin'" to="/admin/business">Demo business</router-link>
+        <router-link v-if="session.user?.role === 'admin'" to="/admin/faqs">Manage FAQs</router-link>
         <span>{{ session.user?.name }}</span>
         <button type="button" class="link-button" @click="onLogout">Sign out</button>
       </div>

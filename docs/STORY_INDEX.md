@@ -52,9 +52,9 @@ The original 30 story IDs and completion/carry-over history remain unchanged. **
 | [STORY-033 — Implement durable simulated outbound delivery adapter](stories/STORY-033.md) | 09 | 07 | 8 | REVIEW |
 | [STORY-034 — Expose session-scoped ordered customer timeline](stories/STORY-034.md) | 09 | 07 | 3 | REVIEW |
 | [STORY-035 — Add sales human reply composer with ownership guard](stories/STORY-035.md) | 10 | 07 | 5 | REVIEW |
-| [STORY-036 — Demonstrate complete two-way conversation and failures](stories/STORY-036.md) | 10 | 07 | 5 | BLOCKED |
-| [STORY-037 — Add approved FAQ draft/edit/approval UI](stories/STORY-037.md) | 11 | 08 | 5 | BACKLOG |
-| [STORY-038 — Add single-business approved facts configuration](stories/STORY-038.md) | 11 | 08 | 3 | BACKLOG |
-| [STORY-039 — Show all conversations in one sales inbox](stories/STORY-039.md) | 10 | 08 | 5 | BACKLOG |
-| [STORY-040 — Build sample business setup and simple outcomes dashboard](stories/STORY-040.md) | 11 | 08 | 3 | BACKLOG |
-| [STORY-041 — Refresh documentation and end-to-end release verification](stories/STORY-041.md) | 11 | 08 | 3 | BACKLOG |
+| [STORY-036 — Demonstrate complete two-way conversation and failures](stories/STORY-036.md) | 10 | 07 | 5 | DONE |
+| [STORY-037 — Add approved FAQ draft/edit/approval UI](stories/STORY-037.md) | 11 | 08 | 5 | REVIEW |
+| [STORY-038 — Add single-business approved facts configuration](stories/STORY-038.md) | 11 | 08 | 3 | REVIEW |
+| [STORY-039 — Show all conversations in one sales inbox](stories/STORY-039.md) | 10 | 08 | 5 | REVIEW |
+| [STORY-040 — Build sample business setup and simple outcomes dashboard](stories/STORY-040.md) | 11 | 08 | 3 | REVIEW |
+| [STORY-041 — Refresh documentation and end-to-end release verification](stories/STORY-041.md) | 11 | 08 | 3 | REVIEW |

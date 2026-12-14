@@ -156,3 +156,13 @@ The existing backend **does** commit approved FAQ auto-replies and sales handoff
 Open `/demo/chat` on the Vue frontend after migrating and seeding the local stack. Ask about Saturday hours, then ask to book. Sign in at `/handoffs` with the synthetic sales account, claim the conversation and send a reply. The reply appears in the same customer chat after the simulated channel acknowledges delivery.
 
 Run `scripts/test-customer-chat.sh` after installing the backend and frontend dependencies and running `npx playwright install chromium` in `apps/frontend`. The browser fixture uses an isolated SQLite database and deterministic worker outcomes. To smoke-test a seeded deployment, set `LEADFLOW_CHAT_SMOKE_URL`, `DEMO_SALES_EMAIL` and `DEMO_SALES_PASSWORD` in the environment before running the same script. See [Sprint 07 verification](docs/sprints/SPRINT-07.md).
+
+
+## Configure the demo business
+
+1. Create a separate administrator with `php artisan demo:create-admin` from `apps/backend`, or run that command inside the backend container. The password prompt hides input.
+2. Sign in on the Vue frontend and open `/admin/business`. **Load sample FAQs** fills missing entries with the fictional Seri Bersih catalogue. Re-running setup preserves existing edits and withdrawals.
+3. Open `/admin/faqs` to edit hours, service area or policy. Save the draft, review the saved wording, and approve it to publish. **Withdraw published answer** removes the active version from bot retrieval and stops pending delivery of that version.
+4. Open `/demo/chat`, ask the published routine question and see the delivered answer. Ask to book, then sign in as sales and open `/inbox`. Claim the handoff and reply. Refresh the demo business dashboard to see acknowledged deliveries and handoffs.
+
+The staging browser smoke uses `LEADFLOW_CHAT_SMOKE_URL` with the seeded synthetic sales account. It exercises chat, handoff, human delivery and the unified inbox while leaving approved facts untouched. [Sprint 08 review](docs/sprints/SPRINT-08.md)

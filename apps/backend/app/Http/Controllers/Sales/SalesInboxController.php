@@ -24,6 +24,19 @@ class SalesInboxController extends Controller
         ]);
     }
 
+    public function conversations(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'status' => ['sometimes', 'in:OPEN,SALES_OWNED,CLOSED'],
+            'before' => ['sometimes', 'uuid'],
+            'limit' => ['sometimes', 'integer', 'min:1', 'max:100'],
+        ]);
+
+        return response()->json($this->inbox->listConversations(
+            $data['status'] ?? null, $data['before'] ?? null, (int) ($data['limit'] ?? 25),
+        ));
+    }
+
     public function show(string $conversationId, Request $request): JsonResponse
     {
         $detail = $this->inbox->detail($conversationId, $request->user());

@@ -168,3 +168,10 @@ Laravel issues an expiring token scoped to one demo conversation and authenticat
 The publisher process also dispatches synthetic outbound actions. Each web-chat action creates a durable pending delivery row. The dispatcher revalidates conversation ownership and FAQ evidence under the conversation lock. A simulated acknowledgement and its visible outbound message commit together. Delivery retries use the same outbound ID. Timeline positions are allocated while holding the conversation lock so cursor polling follows publication order, including when acknowledgements arrive out of sequence.
 
 Sales can reply once they claim a sales-owned web-chat conversation. The sales session and its CSRF token authorize the request, and the final transaction checks the claim, expected version and replay key.
+
+
+## Approved facts and operator views
+
+The administrator uses the same session and CSRF middleware as the sales workspace with a separate role check. The FAQ row stores proposed wording and an editorial revision alongside the active record. Draft changes do not affect retrieval. Publish and withdrawal hold the FAQ row lock, increment its evidence version and write an audit event. Chat dispatch checks the same version before acknowledging a reply.
+
+The unified inbox reads Laravel conversations with cursor pagination and joins the simulated receipts to show delivery failures. Demo setup reuses the fixture importer in a mode that inserts missing entries only. The dashboard derives delivery totals from receipts and handoff records.

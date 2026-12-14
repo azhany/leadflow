@@ -14,7 +14,7 @@ class ImportFaqsCommand extends Command
 
     public function handle(FaqFixtureImporter $importer): int
     {
-        $path = $this->argument('path') ?? base_path('../../testdata/faq-fixture.json');
+        $path = $this->argument('path') ?? FaqFixtureImporter::samplePath();
 
         try {
             $stats = $importer->import($path);

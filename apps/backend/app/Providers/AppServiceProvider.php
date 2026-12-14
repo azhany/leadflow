@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Models\User;
 use App\Services\Messaging\EventPublisher;
 use App\Services\Messaging\RabbitMqPublisher;
 use App\Services\Retrieval\FaqRetriever;
@@ -12,6 +13,7 @@ use App\Services\Retrieval\PostgresFullTextFaqRetriever;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\ServiceProvider;
@@ -49,6 +51,8 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        Gate::define('manage-demo-business', fn (User $user): bool => $user->role === 'admin');
+
         RateLimiter::for('demo-session', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
         RateLimiter::for('demo-chat-traffic', fn (Request $request) => Limit::perMinute(600)->by($request->ip()));
         RateLimiter::for('demo-chat-read', fn (Request $request) => Limit::perMinute(60)->by(strtolower((string) $request->route('sessionId'))));

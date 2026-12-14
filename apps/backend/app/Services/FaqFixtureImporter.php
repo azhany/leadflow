@@ -10,10 +10,15 @@ class FaqFixtureImporter
 {
     public const DEFAULT_BUSINESS_ID = 'biz-seri-bersih-demo';
 
+    public static function samplePath(): string
+    {
+        return base_path('../../testdata/faq-fixture.json');
+    }
+
     /**
      * @return array{created: int, updated: int, unchanged: int}
      */
-    public function import(string $fixturePath): array
+    public function import(string $fixturePath, bool $missingOnly = false): array
     {
         if (! is_readable($fixturePath)) {
             throw new RuntimeException("Fixture not readable: {$fixturePath}");
@@ -30,18 +35,13 @@ class FaqFixtureImporter
 
         $stats = ['created' => 0, 'updated' => 0, 'unchanged' => 0];
 
-        DB::transaction(function () use ($entries, $businessId, &$stats) {
+        DB::transaction(function () use ($entries, $businessId, $missingOnly, &$stats) {
             foreach ($entries as $entry) {
                 foreach (['faq_id', 'slug', 'question', 'approved_answer', 'language', 'status'] as $required) {
                     if (! isset($entry[$required]) || ! is_string($entry[$required]) || $entry[$required] === '') {
                         throw new RuntimeException('Fixture entry missing required key: '.$required);
                     }
                 }
-
-                $existing = FaqEntry::query()
-                    ->where('business_id', $businessId)
-                    ->where('faq_key', $entry['faq_id'])
-                    ->first();
 
                 $status = strtolower($entry['status']);
                 if (! in_array($status, ['draft', 'approved', 'revoked'], true)) {
@@ -63,28 +63,35 @@ class FaqFixtureImporter
                     $attributes['approved_at'] = now();
                 }
 
-                if ($existing === null) {
-                    FaqEntry::create([
-                        'business_id' => $businessId,
-                        'faq_key' => $entry['faq_id'],
-                        ...$attributes,
-                    ]);
+                $existing = FaqEntry::query()->firstOrCreate([
+                    'business_id' => $businessId, 'faq_key' => $entry['faq_id'],
+                ], $attributes);
+                if ($existing->wasRecentlyCreated) {
                     $stats['created']++;
 
                     continue;
                 }
 
+                if ($missingOnly) {
+                    $stats['unchanged']++;
+
+                    continue;
+                }
+
+                $existing = FaqEntry::query()->lockForUpdate()->findOrFail($existing->getKey());
                 $changed = $existing->question !== $attributes['question']
                     || $existing->approved_answer !== $attributes['approved_answer']
                     || $existing->status !== $attributes['status']
                     || $existing->active !== $attributes['active']
                     || $existing->language !== $attributes['language']
-                    || $existing->slug !== $attributes['slug'];
+                    || $existing->slug !== $attributes['slug']
+                    || $existing->category !== $attributes['category'];
 
                 if ($changed) {
                     $existing->update([
                         ...$attributes,
                         'version' => $existing->version + 1,
+                        'revision' => $existing->revision + 1,
                     ]);
                     $stats['updated']++;
                 } else {

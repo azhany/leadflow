@@ -1,5 +1,5 @@
 # LeadFlow MVP v2 — AI Chat + Human Takeover
-**Status:** Sprint 07 in progress.
+**Status:** Sprint 08 implemented for review. Browser and staging checks are tracked in the sprint reviews.
 
 ## Product promise
 A small service business publishes approved FAQs. A simulated customer sends a question and **receives** the exact approved answer in the same browser conversation. Booking, custom quotes and uncertainty transfer the conversation to sales; staff can respond in that same thread.
@@ -36,7 +36,9 @@ Laravel continues to own all business state. Go does not write directly to domai
 - `GET /api/demo/sessions/{id}/messages?after=cursor` — only this session's ordered inbound + actually delivered outbound messages; polling sufficient.
 - `GET /sales/api/conversations` — authenticated sales inbox filter across all conversations.
 - `POST /sales/api/conversations/{id}/messages` — sales-owned only, CSRF, stable idempotency key and expected version; commit human response.
-- `/admin/api/faqs` — admin-only drafts, review, approval, retirement and version audit.
+- `GET /admin/api/faqs` lists FAQs for administrators. `PUT /admin/api/faqs/{id}/draft` stores proposed content with an expected editorial revision. `POST /admin/api/faqs/{id}/publish` publishes that revision, and `POST /admin/api/faqs/{id}/withdraw` removes the active answer.
+- `GET /admin/api/demo-business` returns the approved preview and outcomes. `POST /admin/api/demo-business/sample-facts` adds missing sample entries.
+- The sales conversation list accepts an optional `status`, `limit` (up to 100) and `before` cursor. The response returns `next_cursor` for the next page.
 
 ## Domain invariants
 - `committed`, `pending`, `delivered`, `failed` are distinct states; persist delivery attempts and unique simulated channel receipt.

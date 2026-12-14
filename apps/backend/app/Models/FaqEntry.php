@@ -18,6 +18,8 @@ use Illuminate\Support\Carbon;
  * @property string $approved_answer
  * @property string $status
  * @property bool $active
+ * @property array{question: string, approved_answer: string, language: string, category: string|null}|null $draft
+ * @property int $revision
  * @property int $version
  * @property Carbon|null $approved_at
  */
@@ -37,12 +39,16 @@ class FaqEntry extends Model
         'active',
         'version',
         'approved_at',
+        'draft',
+        'revision',
     ];
 
     protected function casts(): array
     {
         return [
             'active' => 'boolean',
+            'draft' => 'array',
+            'revision' => 'integer',
             'version' => 'integer',
             'approved_at' => 'datetime',
         ];
