@@ -155,3 +155,7 @@ Scale the Go worker horizontally by adding replicas. Bound concurrency per repli
 ## 9. Observability
 
 Propagate `trace_id`, `event_id`, `conversation_id`, `message_id` and `worker_attempt` through logs and trace spans. Record decision model, provider, response model version, decision schema version, generation model, embedding model, latency, retries and token/cost usage. Redact secrets and PII. Do not log hidden chain-of-thought.
+
+## Proposed customer-facing message delivery extension
+
+The existing Laravel action commit creates `outbound_messages`. Add durable dispatch + idempotent simulated adapter, delivery receipt/status, a scoped customer timeline and sales human reply API. Continue to route all mutations through Laravel; Go only proposes; recheck bot ownership immediately before delayed dispatch. See [MVP v2 architecture](PRODUCT_MVP_V2.md). No real channel or tunnel service is needed.

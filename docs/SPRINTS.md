@@ -19,3 +19,12 @@
 3. Keep live model calls out of the default CI path. Use fakes/recorded fixtures for repeatability.
 4. Sprint 4 semantic embeddings and Sprint 6 blue/green are optional/stretch elements. The baseline full-text path and staging smoke deployment take precedence.
 5. Sprint review evidence must be reproducible from a clean checkout or documented staging environment.
+
+## Product-completion extension (planned)
+
+| Sprint | Outcome | Stories |
+|---|---|---|
+| [SPRINT-07](sprints/SPRINT-07.md) | Delivered bot answer → handoff → delivered human answer | 031–036 |
+| [SPRINT-08](sprints/SPRINT-08.md) | FAQ management, inbox and usable one-business demo | 037–041 |
+
+Do not revise historical Sprint 00–06 evidence; no dates or velocities assumed.

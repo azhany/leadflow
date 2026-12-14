@@ -40,3 +40,21 @@
 ## Ready-to-pull guidance
 
 A story is `READY` only when its dependencies are `DONE`, acceptance criteria are understood, required fixtures/contracts exist, and the team has capacity. Pull stories in dependency order; optional `COULD` stories must not displace case-study `MUST` outcomes.
+
+## New MVP v2 stories (all BACKLOG, 2026-12-14)
+
+The original 30 story IDs and completion/carry-over history remain unchanged. **Total IDs now 41**, including 11 new proposed stories.
+
+| Story | Epic | Sprint | Points |
+|---|---|---|---:|
+| [STORY-031 — Create the synthetic customer web-chat interface](stories/STORY-031.md) | 09 | 07 | 5 |
+| [STORY-032 — Create scoped visitor sessions and shared inbound ingestion](stories/STORY-032.md) | 09 | 07 | 5 |
+| [STORY-033 — Implement durable simulated outbound delivery adapter](stories/STORY-033.md) | 09 | 07 | 8 |
+| [STORY-034 — Expose session-scoped ordered customer timeline](stories/STORY-034.md) | 09 | 07 | 3 |
+| [STORY-035 — Add sales human reply composer with ownership guard](stories/STORY-035.md) | 10 | 07 | 5 |
+| [STORY-036 — Demonstrate complete two-way conversation and failures](stories/STORY-036.md) | 10 | 07 | 5 |
+| [STORY-037 — Add approved FAQ draft/edit/approval UI](stories/STORY-037.md) | 11 | 08 | 5 |
+| [STORY-038 — Add single-business approved facts configuration](stories/STORY-038.md) | 11 | 08 | 3 |
+| [STORY-039 — Show all conversations in one sales inbox](stories/STORY-039.md) | 10 | 08 | 5 |
+| [STORY-040 — Build sample business setup and simple outcomes dashboard](stories/STORY-040.md) | 11 | 08 | 3 |
+| [STORY-041 — Refresh documentation and end-to-end release verification](stories/STORY-041.md) | 11 | 08 | 3 |

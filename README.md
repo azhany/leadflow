@@ -145,3 +145,7 @@ These references were checked on 10 December 2026. Provider catalogues, model al
 ## 7. Assessment traceability
 
 The original brief's scorecard is 35 points solution design, 35 points AI knowledge/automation and 30 points DevOps/CI/CD. This pack maps evidence directly to those categories. The solution must still be implemented and demonstrated; documentation alone does not satisfy the assessment.
+
+## Proposed customer-facing micro-MVP (December 2026)
+
+The existing backend **does** commit approved FAQ auto-replies and sales handoffs, but currently lacks a customer-visible delivered two-way chat and manual sales response composer. See [gap review](docs/PRODUCT_GAP_ANALYSIS.md), [MVP specification](docs/PRODUCT_MVP_V2.md), [product tests](docs/PRODUCT_TEST_PLAN.md), and new [EPIC-09..11 / SPRINT-07..08 / STORY-031..041](docs/STORY_INDEX.md). These are proposals and not yet implemented; historical feature status remains unchanged.
