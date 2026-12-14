@@ -126,3 +126,7 @@ Do not claim a command or test passed unless it was actually run.
 ## 9. Definition of done
 
 A task is complete only when its acceptance criteria are met, tests are added and passing, relevant docs are updated, secrets are absent from the diff, and the agent reports exact commands/results. Do not mark a feature complete because the code compiles if the required failure and replay paths are untested. Documentation-only changes must at least validate Markdown links, JSON/JSONL fixtures and JSON Schema consistency.
+
+## MVP v2 coding-agent instructions (2026-12-14)
+
+For STORY-031..041 read `docs/PRODUCT_GAP_ANALYSIS.md`, `docs/PRODUCT_MVP_V2.md`, `docs/PRODUCT_TEST_PLAN.md` and the selected story first. **Do not rebuild** existing FAQ and handoff implementation. Do not treat `outbound_messages.status=committed` as delivered. Reuse inbound/outbox, Laravel business-state ownership, Go execution, RabbitMQ, current UI and auth. Add scoped synthetic customer tokens, idempotent simulated delivery, version-guarded manual sales reply; suppress stale bot delivery after handoff. Continue secrets/PII rules and `TESTING.md` regressions. Implement one story at a time; only mark DONE after executable evidence.

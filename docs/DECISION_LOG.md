@@ -138,3 +138,10 @@ Use this file when a product, architecture, scope or sequencing decision changes
 - **Context:** STORY-027 requires secret/dependency/container scanning; test fixtures deliberately contain obvious fake tokens, and existing docs contain placeholders. A broad allowlist could hide a real credential.
 - **Decision:** CI runs Gitleaks (blocking), `composer audit`, `npm audit --omit=dev`, `govulncheck` and Trivy HIGH/CRITICAL scans. `.gitleaks.toml` allowlists only test/fixture paths and unmistakable sentinel values (`*-not-a-real-secret`, `REPLACE_WITH_*`); docs/README matches are included to avoid false positives on placeholder examples. No suppression is added for an actual-format credential.
 - **Consequences:** A real secret in application code, compose, scripts or CI remains detectable. Any future exception needs a documented, time-bounded risk acceptance, not a silent allowlist entry.
+
+### DEC-BL-015 — Complete customer-facing simulated chat before new infrastructure
+- **Date:** 2026-12-14
+- **Status:** Proposed
+- **Context:** Outbound FAQ reply rows and sales handoffs exist but the customer cannot see channel-delivered replies or receive a human reply through the current UI. Market alternatives already deliver complete two-way inbox experiences.
+- **Decision:** Add EPIC-09..11, SPRINT-07..08 and STORY-031..041; build scoped simulated customer chat, idempotent outbound delivery/receipt, sales reply composer and minimal approved FAQ management. Preserve the historical backlog, architecture and tests.
+- **Tradeoffs:** No real messaging providers, billing, booking or vector database. Correctness and full customer↔bot↔sales journey before new features. See `docs/PRODUCT_MVP_V2.md`.

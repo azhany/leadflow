@@ -16,3 +16,13 @@
 EPIC-01 → EPIC-02 → EPIC-03 → EPIC-04/EPIC-05 → EPIC-06 → EPIC-08. EPIC-07 starts in Sprint 0 because secret-handling foundations must precede AI integration; its security-hardening story is completed in Sprint 5.
 
 Epic boundaries describe outcomes, not necessarily isolated teams or deployments.
+
+## MVP v2 extension (proposed)
+
+| Epic | Outcome | Stories |
+|---|---|---|
+| [EPIC-09](epics/EPIC-09.md) | Customer messaging and delivery | 031–034 |
+| [EPIC-10](epics/EPIC-10.md) | Human replies and unified inbox | 035–036, 039 |
+| [EPIC-11](epics/EPIC-11.md) | Business configuration and validation | 037–038, 040–041 |
+
+Original epics 01–08 remain unchanged. See [product gap review](PRODUCT_GAP_ANALYSIS.md).
