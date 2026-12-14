@@ -29,7 +29,7 @@ jobs:
           --health-interval 5s --health-timeout 3s --health-retries 20
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-      - uses: shivammathur/setup-php@v2.37.0
+      - uses: shivammathur/setup-php@accd6127cb78bee3e8082180cb391013d204ef9f # 2.37.0
         with:
           php-version: "8.4"
           extensions: mbstring, dom, curl, fileinfo, pdo_pgsql, sqlite3, zip, intl, bcmath, sockets, pcntl
@@ -83,7 +83,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-      - uses: actions/setup-go@0a5e9a1a52f11a3b45f27d7b80bd37ee56b18b7f # v5.6.0
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
         with:
           go-version-file: apps/worker/go.mod
           cache-dependency-path: apps/worker/go.sum
@@ -178,7 +178,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITLEAKS_CONFIG: .gitleaks.toml
-      - uses: shivammathur/setup-php@v2.37.0
+      - uses: shivammathur/setup-php@accd6127cb78bee3e8082180cb391013d204ef9f # 2.37.0
         with:
           php-version: "8.4"
           extensions: sockets
@@ -192,7 +192,7 @@ jobs:
       - name: npm audit (blocking, production dependencies)
         working-directory: apps/frontend
         run: npm audit --package-lock-only --omit=dev --audit-level=high
-      - uses: actions/setup-go@0a5e9a1a52f11a3b45f27d7b80bd37ee56b18b7f # v5.6.0
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
         with:
           go-version-file: apps/worker/go.mod
           cache-dependency-path: apps/worker/go.sum
